@@ -3,8 +3,12 @@
 const $ = s => document.querySelector(s);
 const TILE = {
   img: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',
-  topo: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}'
+  topo: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',
+  roads: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
+  places: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'
 };
+let namesOn = store0('names', true);
+function store0(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } }
 const COLOR = {county:'#00a3a3', ride:'#0a63ff', open:'#ff8a00', closed:'#8b8f94', nosxs:'#e0201b', wide:'#9b1dff', special:'#ff00c8'};
 const KIND = {
   ride:['Rideable yearlong','#0a63ff'], seasonal:['Seasonal','#d97700'], nosxs:['NO SxS – highway-legal only','#e0201b'],
@@ -32,10 +36,14 @@ function status(p){
 const view = store.get('view', {c:[-121.55,44.2], z:10});
 const map = new maplibregl.Map({
   container:'map', center:view.c, zoom:view.z, maxZoom:17, attributionControl:{compact:true},
-  style:{version:8, sources:{
+  style:{version:8, glyphs:new URL('lib/fonts/',location.href).href+'{fontstack}/{range}.pbf', sources:{
+      roads:{type:'raster', tiles:[TILE.roads], tileSize:256, maxzoom:19, attribution:'Road &amp; place names: Esri and its data providers'},
+      places:{type:'raster', tiles:[TILE.places], tileSize:256, maxzoom:19},
       img:{type:'raster', tiles:[TILE.img], tileSize:256, maxzoom:16, attribution:'USGS The National Map'},
       topo:{type:'raster', tiles:[TILE.topo], tileSize:256, maxzoom:16, attribution:'USGS The National Map'}},
-    layers:[{id:'img',type:'raster',source:'img'},{id:'topo',type:'raster',source:'topo',layout:{visibility:'none'}}]}
+    layers:[{id:'img',type:'raster',source:'img'},{id:'topo',type:'raster',source:'topo',layout:{visibility:'none'}},
+      {id:'ref-roads',type:'raster',source:'roads',paint:{'raster-opacity':0.85},layout:{visibility:namesOn?'visible':'none'}},
+      {id:'ref-places',type:'raster',source:'places',layout:{visibility:namesOn?'visible':'none'}}]}
 });
 window.sxsMap=map;
 map.addControl(new maplibregl.ScaleControl({unit:'imperial'}), 'bottom-left');
@@ -59,6 +67,7 @@ map.on('load', async ()=>{
   map.addSource('own',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'own',type:'fill',source:'own',layout:{visibility:'none'},paint:{'fill-color':['match',['get','k'],'v','#ff3b30','i','#ff9f0a','t','#a05a2c','s','#34c759','#8e8e93'],'fill-opacity':0.2}});
   map.addLayer({id:'own-edge',type:'line',source:'own',layout:{visibility:'none'},minzoom:10,paint:{'line-color':['match',['get','k'],'v','#c4261d','i','#c77600','t','#6e3b16','s','#1f8a3e','#636366'],'line-width':1}});
+  r.features.forEach(f=>{ f.properties.l=shortName(f.properties); });
   r.features.forEach((f,i)=>{ f.id=i; f.properties.st=status(f.properties); f.properties.st0 = f.properties.c==='seasonal'?'open':f.properties.c; });
   map.addSource('areas',{type:'geojson',data:a});
   map.addLayer({id:'areas',type:'fill',source:'areas',layout:{visibility:'none'},paint:{'fill-color':['match',['get','k'],'Open','#18b84a','Limited to Designated','#ff9000','#e0201b'],'fill-opacity':0.22}});
@@ -67,6 +76,10 @@ map.on('load', async ()=>{
   map.addLayer({id:'routes-halo',type:'line',source:'routes',paint:{'line-color':'#ffffff','line-opacity':0.55,'line-width':['interpolate',['linear'],['zoom'],9,2,14,6]}});
   map.addLayer({id:'routes',type:'line',source:'routes',paint:{'line-color':lineColor(),'line-width':['interpolate',['linear'],['zoom'],9,1.4,14,4],'line-dasharray':[2.2,1.4]}});
   map.addLayer({id:'sel',type:'line',source:'routes',filter:['==',['id'],-1],paint:{'line-color':'#ffe600','line-width':['interpolate',['linear'],['zoom'],9,5,14,10],'line-opacity':0.75}},'routes');
+  map.addLayer({id:'route-labels',type:'symbol',source:'routes',minzoom:12.5,layout:{visibility:namesOn?'visible':'none',
+    'symbol-placement':'line','text-field':['get','l'],'text-font':['Open Sans Semibold'],'text-size':['interpolate',['linear'],['zoom'],12.5,12,16,15],
+    'symbol-spacing':260,'text-max-angle':60,'text-padding':2},
+    paint:{'text-color':'#0b1f44','text-halo-color':'#ffffff','text-halo-width':1.8}});
   map.addSource('track',{type:'geojson',data:trackGeo()});
   map.addLayer({id:'track',type:'line',source:'track',paint:{'line-color':'#111','line-width':3.5}});
   $('#oPdfMb').textContent = Math.round(sheets.reduce((t,x)=>t+x.mb,0));
@@ -81,6 +94,14 @@ map.on('click', e=>{
   showAreaCard(e.lngLat);
 });
 
+function shortName(p){
+  let n=(p.n||'').replace(/\s*\(.*?\)\s*/g,' ').replace(/^NO SxS - /,'').replace(/^County rd - /,'Co Rd ').trim();
+  if(p.s==='CO') return n;
+  if(n==='BLM'||!n) return '';
+  let m=n.match(/^BLM ([A-Z]{1,4} \d+[A-Z]?) .*(Ohv Trail|Trail)/i); if(m) return m[1];
+  n=n.replace(/^(FR \S+) \d{5,}$/,'$1').replace(/^BLM (\d+)-00\b/,'BLM $1');
+  return n.length>28 ? n.slice(0,27)+'…' : n;
+}
 /* ---------- route card ---------- */
 let selected = null;
 function closeCard(){ $('#card').classList.add('hidden'); map.setFilter('sel',['==',['id'],-1]); selected=null; }
@@ -270,7 +291,12 @@ $('#btnTrack').onclick=()=>{ recording=!recording; $('#btnTrack').classList.togg
 $('#btnToday').onclick=e=>{ todayOn=!todayOn; e.currentTarget.classList.toggle('on',todayOn); e.currentTarget.setAttribute('aria-pressed',todayOn);
   if(map.getLayer('routes')) map.setPaintProperty('routes','line-color',lineColor()); };
 $('#btnBase').onclick=e=>{ base=base==='img'?'topo':'img'; map.setLayoutProperty('img','visibility',base==='img'?'visible':'none');
-  map.setLayoutProperty('topo','visibility',base==='topo'?'visible':'none'); e.currentTarget.textContent=base==='img'?'Imagery':'Topo'; };
+  map.setLayoutProperty('topo','visibility',base==='topo'?'visible':'none'); e.currentTarget.textContent=base==='img'?'Imagery':'Topo'; setNames(namesOn); };
+function setNames(on){ namesOn=on; try{ localStorage.setItem('names',JSON.stringify(on)); }catch(e){}
+  // USGS Topo already prints names; only add the reference overlay on imagery
+  vis(['ref-roads','ref-places'], on && base==='img'); vis(['route-labels'], on); }
+$('#lNames').checked=namesOn; $('#lNames').onchange=e=>setNames(e.target.checked);
+map.on('load',()=>setNames(namesOn));
 $('#btnBlm').onclick=()=>$('#layers').classList.toggle('hidden');
 function vis(ids,on){ ids.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',on?'visible':'none')); }
 function syncChip(){ const any=['lBlm','lOwn','lTma'].some(i=>$('#'+i).checked); $('#btnBlm').classList.toggle('on',any); }
@@ -433,8 +459,9 @@ $('#oTiles').onclick=()=>{
   const b=map.getBounds(), z0=Math.max(8,Math.floor(map.getZoom())), urls=[];
   const t=(lon,lat,z)=>{ const n=2**z, x=Math.floor((lon+180)/360*n), r=lat*Math.PI/180; return [x, Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)]; };
   for(let z=z0; z<=Math.min(16,z0+4); z++){ const [x0,y0]=t(b.getWest(),b.getNorth(),z), [x1,y1]=t(b.getEast(),b.getSouth(),z);
-    for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++) urls.push(TILE[base].replace('{z}',z).replace('{x}',x).replace('{y}',y)); }
-  if(urls.length>6000){ $('#oMsg').textContent=`That view needs ${urls.length} tiles. Zoom in closer and try again (limit 6,000).`; return; }
+    const sets=[TILE[base]].concat(namesOn&&base==='img'?[TILE.roads,TILE.places]:[]);
+    for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++) for(const T of sets) urls.push(T.replace('{z}',z).replace('{x}',x).replace('{y}',y)); }
+  if(urls.length>9000){ $('#oMsg').textContent=`That view needs ${urls.length} tiles. Zoom in closer and try again (limit 9,000).`; return; }
   cacheUrls('map-tiles', urls, `Map tiles z${z0}–${Math.min(16,z0+4)}`);
 };
 function trackInfo(){

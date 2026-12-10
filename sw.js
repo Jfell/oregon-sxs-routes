@@ -1,11 +1,11 @@
-const SHELL='shell-v3';
-const FILES=['./','index.html','app.css','app.js','manifest.json','icon-192.png','icon-512.png','lib/maplibre-gl.js','lib/maplibre-gl.css','lib/pdf.min.js','lib/pdf.worker.min.js','data/routes.geojson','data/blm_areas.geojson','data/sheets.json','data/blm_maps.json','data/blm_docs.json','data/blm_units.geojson','data/areas.geojson','data/county_roads.geojson','data/extra_maps.json','data/rules.json'];
+const SHELL='shell-v4';
+const FILES=['./','index.html','app.css','app.js','manifest.json','icon-192.png','icon-512.png','lib/maplibre-gl.js','lib/maplibre-gl.css','lib/pdf.min.js','lib/pdf.worker.min.js','data/routes.geojson','data/blm_areas.geojson','data/sheets.json','data/blm_maps.json','data/blm_docs.json','data/blm_units.geojson','data/areas.geojson','data/county_roads.geojson','data/extra_maps.json','data/rules.json','lib/fonts/Open Sans Semibold/0-255.pbf','lib/fonts/Open Sans Semibold/256-511.pbf','lib/fonts/Open Sans Semibold/8192-8447.pbf'];
 self.addEventListener('install',e=>{ e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())); });
 self.addEventListener('activate',e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('shell-')&&k!==SHELL).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
 self.addEventListener('fetch',e=>{
   const req=e.request; if(req.method!=='GET') return;
   const url=new URL(req.url);
-  const isTile=url.hostname==='basemap.nationalmap.gov';
+  const isTile=url.hostname==='basemap.nationalmap.gov'||url.hostname==='server.arcgisonline.com';
   const isPdf=url.pathname.endsWith('.pdf')||url.pathname.includes('/sheets/');
   e.respondWith((async()=>{
     const hit=await caches.match(req,{ignoreSearch:true}); if(hit) return hit;
