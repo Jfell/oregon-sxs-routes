@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Oregon SxS Routes</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SxS Routes">
+<meta name="theme-color" content="#1d2a1f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="map"></div>
+
+<header id="bar">
+  <div class="brand">SxS Routes <span>Region 1 · Central Oregon</span></div>
+  <div class="tools">
+    <button id="btnToday" class="chip on" aria-pressed="true" title="Grey out seasonal routes closed today">Open today</button>
+    <button id="btnBase" class="chip" title="Switch base map">Imagery</button>
+    <button id="btnBlm" class="chip" aria-pressed="false" title="BLM open / designated / closed areas">BLM areas</button>
+    <button id="btnMenu" class="chip" title="Offline, track, legend">☰</button>
+  </div>
+</header>
+
+<div id="fabs">
+  <button id="btnTrack" class="fab" title="Record track (screen must stay on)"><span class="rec"></span></button>
+  <button id="btnLocate" class="fab" title="Show my location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" fill="none" stroke-width="2"/></svg></button>
+</div>
+
+<div id="status" class="hidden"></div>
+
+<section id="card" class="hidden" aria-live="polite">
+  <button class="x" data-close="card" aria-label="Close">×</button>
+  <div class="kind" id="cKind"></div>
+  <h2 id="cName"></h2>
+  <div id="cToday" class="today"></div>
+  <p id="cDesc"></p>
+  <div id="cSheets" class="actions"></div>
+  <div class="src" id="cSrc"></div>
+</section>
+
+<section id="viewer" class="hidden">
+  <div class="vbar">
+    <button class="x" id="vClose" aria-label="Close">‹ Map</button>
+    <div class="vtitle"><b id="vTitle"></b><span id="vSub"></span></div>
+    <div class="seg" role="group" aria-label="View">
+      <button id="vColor" class="on">Color‑coded</button>
+      <button id="vOfficial">Official only</button>
+    </div>
+  </div>
+  <div id="vStage"><canvas id="vCanvas"></canvas><svg id="vSvg"></svg><div id="vBusy">Loading official MVUM…</div></div>
+  <div class="vfoot" id="vFoot"></div>
+</section>
+
+<section id="menu" class="hidden">
+  <button class="x" data-close="menu" aria-label="Close">×</button>
+  <h3>Legend</h3>
+  <ul class="legend">
+    <li><i style="--c:#0a63ff"></i>Rideable yearlong (FS road open to all vehicles, BLM route, county gravel across BLM)</li>
+    <li><i style="--c:#ff8a00"></i>Seasonal – open today</li>
+    <li><i style="--c:#8b8f94"></i>Seasonal – closed today (or dates not recorded)</li>
+    <li><i style="--c:#e0201b"></i>NO SxS – highway-legal vehicles only (gravel)</li>
+    <li><i style="--c:#9b1dff"></i>Trail open over 50 in – confirm on MVUM</li>
+    <li><i class="solid" style="--c:#111"></i>Your recorded track</li>
+  </ul>
+  <h3>Offline</h3>
+  <p class="small" id="oStore">Checking storage…</p>
+  <div class="actions">
+    <button id="oPdfs" class="btn">Save all MVUM PDFs (<span id="oPdfMb"></span> MB)</button>
+    <button id="oTiles" class="btn">Save map tiles for this view</button>
+  </div>
+  <p class="small" id="oMsg"></p>
+  <h3>Track</h3>
+  <p class="small" id="tInfo">No track recorded.</p>
+  <div class="actions">
+    <a id="tGpx" class="btn" href="#" download="sxs-track.gpx">Export GPX</a>
+    <button id="tClear" class="btn ghost">Clear track</button>
+  </div>
+  <p class="small">Prototype. Route data: USFS MVUM and BLM Oregon, Dec 2026. The printed MVUM, BLM orders, county rules and posted signs govern. Web apps on iPad stop GPS when the screen is off or another app is open.</p>
+</section>
+
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/pdf.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

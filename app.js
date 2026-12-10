@@ -1,0 +1,295 @@
+{
+'use strict';
+const $ = s => document.querySelector(s);
+const TILE = {
+  img: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',
+  topo: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}'
+};
+const COLOR = {ride:'#0a63ff', open:'#ff8a00', closed:'#8b8f94', nosxs:'#e0201b', wide:'#9b1dff', special:'#ff00c8'};
+const KIND = {
+  ride:['Rideable yearlong','#0a63ff'], seasonal:['Seasonal','#d97700'], nosxs:['NO SxS – highway-legal only','#e0201b'],
+  wide:['Trail over 50 in – check MVUM','#9b1dff'], special:['Special designation – check MVUM','#c0009a']
+};
+let todayOn = true, sheets = [], routes = null, base = 'img';
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+function toast(msg, ms=2500){ const s=$('#status'); s.textContent=msg; s.classList.remove('hidden'); clearTimeout(toast.t); if(ms) toast.t=setTimeout(()=>s.classList.add('hidden'), ms); }
+
+/* ---------- dates ---------- */
+const now = new Date(); const TODAY = (now.getMonth()+1)*100 + now.getDate();
+const inRange = (t,[a,b]) => a<=b ? (t>=a && t<=b) : (t>=a || t<=b);
+const fmt = n => String(Math.floor(n/100)).padStart(2,'0')+'/'+String(n%100).padStart(2,'0');
+function status(p){
+  if(p.c!=='seasonal') return p.c;
+  if(p.open) return p.open.some(r=>inRange(TODAY,r)) ? 'open' : 'closed';
+  if(p.closed) return p.closed.some(r=>inRange(TODAY,r)) ? 'closed' : 'open';
+  return 'closed'; // gated, dates not recorded: treat as closed until verified
+}
+
+/* ---------- map ---------- */
+const view = store.get('view', {c:[-121.55,44.2], z:10});
+const map = new maplibregl.Map({
+  container:'map', center:view.c, zoom:view.z, maxZoom:17, attributionControl:{compact:true},
+  style:{version:8, sources:{
+      img:{type:'raster', tiles:[TILE.img], tileSize:256, maxzoom:16, attribution:'USGS The National Map'},
+      topo:{type:'raster', tiles:[TILE.topo], tileSize:256, maxzoom:16, attribution:'USGS The National Map'}},
+    layers:[{id:'img',type:'raster',source:'img'},{id:'topo',type:'raster',source:'topo',layout:{visibility:'none'}}]}
+});
+map.addControl(new maplibregl.ScaleControl({unit:'imperial'}), 'bottom-left');
+map.on('moveend', ()=>store.set('view',{c:map.getCenter().toArray(), z:map.getZoom()}));
+
+function lineColor(){
+  return ['match',['get', todayOn ? 'st' : 'st0'], 'ride',COLOR.ride,'open',COLOR.open,'closed',COLOR.closed,'nosxs',COLOR.nosxs,'wide',COLOR.wide,COLOR.special];
+}
+map.on('load', async ()=>{
+  toast('Loading routes…', 0);
+  const [r, a, s] = await Promise.all([fetch('data/routes.geojson').then(x=>x.json()), fetch('data/blm_areas.geojson').then(x=>x.json()), fetch('data/sheets.json').then(x=>x.json())]);
+  sheets = s; routes = r;
+  r.features.forEach((f,i)=>{ f.id=i; f.properties.st=status(f.properties); f.properties.st0 = f.properties.c==='seasonal'?'open':f.properties.c; });
+  map.addSource('areas',{type:'geojson',data:a});
+  map.addLayer({id:'areas',type:'fill',source:'areas',layout:{visibility:'none'},paint:{'fill-color':['match',['get','k'],'Open','#18b84a','Limited to Designated','#ff9000','#e0201b'],'fill-opacity':0.22}});
+  map.addLayer({id:'areas-edge',type:'line',source:'areas',layout:{visibility:'none'},paint:{'line-color':['match',['get','k'],'Open','#0d8a35','Limited to Designated','#c76d00','#b3261e'],'line-width':1.5}});
+  map.addSource('routes',{type:'geojson',data:r,tolerance:0.2});
+  map.addLayer({id:'routes-halo',type:'line',source:'routes',paint:{'line-color':'#ffffff','line-opacity':0.55,'line-width':['interpolate',['linear'],['zoom'],9,2,14,6]}});
+  map.addLayer({id:'routes',type:'line',source:'routes',paint:{'line-color':lineColor(),'line-width':['interpolate',['linear'],['zoom'],9,1.4,14,4],'line-dasharray':[2.2,1.4]}});
+  map.addLayer({id:'sel',type:'line',source:'routes',filter:['==',['id'],-1],paint:{'line-color':'#ffe600','line-width':['interpolate',['linear'],['zoom'],9,5,14,10],'line-opacity':0.75}},'routes');
+  map.addSource('track',{type:'geojson',data:trackGeo()});
+  map.addLayer({id:'track',type:'line',source:'track',paint:{'line-color':'#111','line-width':3.5}});
+  $('#oPdfMb').textContent = Math.round(sheets.reduce((t,x)=>t+x.mb,0));
+  toast(`${r.features.length.toLocaleString()} routes loaded`);
+});
+
+map.on('click', e=>{
+  const p=e.point, b=[[p.x-14,p.y-14],[p.x+14,p.y+14]];
+  const hits = map.queryRenderedFeatures(b,{layers:['routes']});
+  if(!hits.length){ closeCard(); return; }
+  showCard(hits[0], e.lngLat);
+});
+
+/* ---------- route card ---------- */
+let selected = null;
+function closeCard(){ $('#card').classList.add('hidden'); map.setFilter('sel',['==',['id'],-1]); selected=null; }
+async function showCard(f, ll){
+  const p = f.properties, st = status(p);
+  selected = {f, ll};
+  map.setFilter('sel',['==',['id'],f.id]);
+  const [label,col] = KIND[p.c] || KIND.special;
+  const k=$('#cKind'); k.textContent = `${label} · ${p.s==='FS'?'Forest Service':'BLM'}`; k.style.setProperty('--k',col);
+  $('#cName').textContent = p.n;
+  const t=$('#cToday');
+  if(p.c==='seasonal'){
+    const rng = p.open ? 'Open '+p.open.map(r=>fmt(r[0])+'–'+fmt(r[1])).join(', ') : p.closed ? 'Closed '+p.closed.map(r=>fmt(r[0])+'–'+fmt(r[1])).join(', ') : 'Gated seasonally – dates not recorded by BLM';
+    t.textContent = (st==='open'?'Open today. ':'Closed today. ')+rng; t.className='today '+(p.open||p.closed ? st : 'unk');
+    if(!p.open && !p.closed) t.textContent='Gated seasonally – dates not recorded by BLM. Obey gate and signs.';
+  } else if(p.c==='nosxs'){ t.textContent='Not legal for SxS'; t.className='today closed'; }
+  else { t.textContent = p.c==='ride' ? 'Open today' : ''; t.className='today open'; }
+  $('#cDesc').textContent = p.d;
+  const box=$('#cSheets'); box.innerHTML='';
+  $('#cSrc').textContent='';
+  $('#card').classList.remove('hidden');
+  if(p.s!=='FS'){ $('#cSrc').textContent='BLM ground has no MVUM. Legality comes from the BLM OHV designation (turn on “BLM areas”). Unshaded BLM land is limited to existing roads and trails.'; return; }
+  $('#cSrc').textContent='Finding this spot on the official MVUM…';
+  const found = await sheetsAt(ll.lng, ll.lat);
+  if(!found.length){ $('#cSrc').textContent='This spot is not on the Deschutes or Ochoco MVUM sheets in this prototype.'; return; }
+  for(const h of found.slice(0,2)){
+    const b1=document.createElement('button'); b1.className='btn'; b1.textContent=`Open ${h.s.title}`;
+    b1.onclick=()=>openViewer(h.s, ll.lng, ll.lat, true); box.appendChild(b1);
+  }
+  const off=document.createElement('a'); off.className='btn ghost'; off.href=found[0].s.pdf; off.target='_blank'; off.rel='noopener';
+  off.textContent='Official PDF (unmodified)'; box.appendChild(off);
+  $('#cSrc').textContent = found[0].d<20 ? `Printed on ${found[0].s.title}.` : `Nearest printed route on ${found[0].s.title} is ${Math.round(found[0].d)} pt away – this road may not be printed on the current MVUM.`;
+}
+
+/* ---------- MVUM georeference ---------- */
+const poly = (s,lon,lat)=>{ const u=lon-s.o[0], v=lat-s.o[1], T=[1,u,v,u*u,u*v,v*v,u*u*u,u*u*v,u*v*v,v*v*v];
+  let x=0,y=0; for(let i=0;i<10;i++){ x+=s.cx[i]*T[i]; y+=s.cy[i]*T[i]; } return [x,y]; };
+function inQuad(q,x,y){ let c=false; for(let i=0,j=q.length-1;i<q.length;j=i++){ const [xi,yi]=q[i],[xj,yj]=q[j];
+  if(((yi>y)!==(yj>y)) && (x < (xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
+const pieceCache = {};
+async function pieces(s){ if(!pieceCache[s.id]) pieceCache[s.id]=fetch(`sheets/${s.id}.json`).then(r=>r.json()); return pieceCache[s.id]; }
+function segDist(px,py,a,b){ const dx=b[0]-a[0], dy=b[1]-a[1], L=dx*dx+dy*dy; let t=L?((px-a[0])*dx+(py-a[1])*dy)/L:0; t=Math.max(0,Math.min(1,t));
+  return Math.hypot(px-a[0]-t*dx, py-a[1]-t*dy); }
+async function sheetsAt(lon,lat){
+  const out=[];
+  for(const s of sheets){
+    if(!inQuad(s.quad,lon,lat)) continue;
+    const [x,y]=poly(s,lon,lat); const f=s.frame;
+    if(x<f[0]||x>f[2]||y<f[1]||y>f[3]) continue;
+    const P=(await pieces(s)).pieces||{}; let d=1e9;
+    for(const k in P) for(const ln of P[k]) for(let i=1;i<ln.length;i++){ const dd=segDist(x,y,ln[i-1],ln[i]); if(dd<d) d=dd; }
+    out.push({s,d});
+  }
+  return out.sort((a,b)=>a.d-b.d);
+}
+
+/* ---------- MVUM viewer (official PDF rendered by pdf.js + removable color layer) ---------- */
+const pdfjs = window['pdfjs-dist/build/pdf'];
+pdfjs.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+const V = {sheet:null, page:null, z:1, cx:0, cy:0, R:null, task:null, color:true, pin:null, docs:{}};
+const stage=$('#vStage'), cv=$('#vCanvas'), svg=$('#vSvg');
+async function openViewer(s, lon, lat, color){
+  V.sheet=s; V.color=color; setSeg();
+  $('#viewer').classList.remove('hidden');
+  $('#vTitle').textContent=s.title; $('#vSub').textContent='Loading…';
+  $('#vBusy').classList.remove('hidden'); $('#vBusy').textContent=`Loading official MVUM (${s.mb} MB)…`;
+  const [x,y]=poly(s,lon,lat); V.pin=[x,y]; V.cx=x; V.cy=y;
+  V.z = Math.max(0.6, Math.min(2.2, stage.clientWidth/650));
+  cv.width=1; svg.innerHTML='';
+  try{
+    if(!V.docs[s.id]) V.docs[s.id]=pdfjs.getDocument({url:s.pdf, disableRange:true, disableStream:true}).promise;
+    const doc=await V.docs[s.id]; V.page=await doc.getPage(1);
+    let made=''; try{ const m=await doc.getMetadata(); const d=(m.info&&m.info.CreationDate)||''; made=d.slice(2,6)+'-'+d.slice(6,8)+'-'+d.slice(8,10); }catch(e){}
+    $('#vSub').textContent = `Official USDA Forest Service MVUM${made?' · file dated '+made:''}`;
+    const P=await pieces(s); drawPieces(P);
+    footer(s);
+    update(); render();
+  }catch(e){ $('#vBusy').textContent='Could not load this MVUM. Save PDFs for offline use from the ☰ menu.'; }
+}
+function footer(s){
+  const f=$('#vFoot'); f.innerHTML='';
+  const a=document.createElement('a'); a.href=s.pdf; a.target='_blank'; a.rel='noopener'; a.textContent='Open full official PDF';
+  const b=document.createElement('a'); b.href=s.src; b.target='_blank'; b.rel='noopener'; b.textContent='Source: fs.usda.gov';
+  const c=document.createElement('span'); c.innerHTML='File SHA‑256: <code></code>'; c.querySelector('code').textContent=s.sha256;
+  const d=document.createElement('span'); d.textContent='Color layer is drawn on top; “Official only” shows the unmodified file.';
+  f.append(a,b,c,d);
+}
+const NS='http://www.w3.org/2000/svg';
+const PCOL={yr:'#0a63ff',sea:'#ff8a00',hl:'#e0201b',t4:'#9b1dff',spec:'#ff00c8'};
+let gPieces, gMarks;
+function drawPieces(P){
+  svg.innerHTML=''; gPieces=document.createElementNS(NS,'g'); gMarks=document.createElementNS(NS,'g');
+  for(const k of ['hl','yr','sea','t4','spec']){
+    if(!P.pieces||!P.pieces[k]) continue;
+    const p=document.createElementNS(NS,'path');
+    p.setAttribute('d', P.pieces[k].map(l=>'M'+l.map(q=>q.join(' ')).join('L')).join(''));
+    p.setAttribute('fill','none'); p.setAttribute('stroke',PCOL[k]); p.setAttribute('stroke-width', k==='hl'?4.5:5.5);
+    p.setAttribute('stroke-opacity','0.5'); p.setAttribute('stroke-linecap','round'); p.setAttribute('stroke-linejoin','round');
+    gPieces.appendChild(p);
+  }
+  svg.append(gPieces,gMarks); gPieces.style.display=V.color?'':'none';
+}
+function mark(x,y,fill,r){ const c=document.createElementNS(NS,'circle'); c.setAttribute('cx',x); c.setAttribute('cy',y); c.setAttribute('r',r);
+  c.setAttribute('fill',fill); c.setAttribute('stroke','#fff'); c.setAttribute('stroke-width',3); return c; }
+function update(){
+  const W=stage.clientWidth, H=stage.clientHeight, ox=W/2-V.cx*V.z, oy=H/2-V.cy*V.z;
+  if(gPieces) gPieces.setAttribute('transform',`translate(${ox} ${oy}) scale(${V.z})`);
+  if(gMarks){ gMarks.innerHTML='';
+    if(V.pin){ const c=mark(V.pin[0]*V.z+ox, V.pin[1]*V.z+oy,'#ffe600',9); c.setAttribute('stroke','#111'); gMarks.appendChild(c); }
+    if(gps && V.sheet){ const [x,y]=poly(V.sheet,gps[0],gps[1]); const f=V.sheet.frame;
+      if(x>=f[0]&&x<=f[2]&&y>=f[1]&&y<=f[3]) gMarks.appendChild(mark(x*V.z+ox,y*V.z+oy,'#0a63ff',8)); }
+  }
+  if(V.R){ const s=V.z/V.R.z, tx=ox-s*V.R.ox, ty=oy-s*V.R.oy; cv.style.transform=`translate(${tx}px,${ty}px) scale(${s})`; }
+}
+let rtimer;
+function scheduleRender(){ clearTimeout(rtimer); rtimer=setTimeout(render,180); }
+async function render(){
+  if(!V.page) return;
+  const W=stage.clientWidth, H=stage.clientHeight, dpr=Math.min(window.devicePixelRatio||1,2);
+  const z=V.z, ox=W/2-V.cx*z, oy=H/2-V.cy*z;
+  if(V.task){ try{ V.task.cancel(); }catch(e){} }
+  const tmp=document.createElement('canvas'); tmp.width=Math.round(W*dpr); tmp.height=Math.round(H*dpr);
+  const ctx=tmp.getContext('2d'); ctx.fillStyle='#fff'; ctx.fillRect(0,0,tmp.width,tmp.height);
+  const vp=V.page.getViewport({scale:z*dpr});
+  $('#vBusy').classList.remove('hidden'); $('#vBusy').textContent='Rendering…';
+  V.task=V.page.render({canvasContext:ctx, viewport:vp, transform:[1,0,0,1,ox*dpr,oy*dpr]});
+  try{ await V.task.promise; }catch(e){ return; }
+  cv.width=tmp.width; cv.height=tmp.height; cv.style.width=W+'px'; cv.style.height=H+'px';
+  cv.getContext('2d').drawImage(tmp,0,0);
+  V.R={z,ox,oy}; cv.style.transform='none'; update();
+  $('#vBusy').classList.add('hidden');
+}
+/* pan / pinch / wheel */
+const ptrs=new Map(); let g0=null;
+function gest(){ const a=[...ptrs.values()]; if(a.length===1) return {x:a[0].x,y:a[0].y,d:0};
+  return {x:(a[0].x+a[1].x)/2, y:(a[0].y+a[1].y)/2, d:Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)}; }
+function zoomAbout(sx,sy,nz){ nz=Math.max(0.12,Math.min(8,nz)); const W=stage.clientWidth,H=stage.clientHeight;
+  const px=V.cx+(sx-W/2)/V.z, py=V.cy+(sy-H/2)/V.z; V.z=nz; V.cx=px-(sx-W/2)/V.z; V.cy=py-(sy-H/2)/V.z; }
+stage.addEventListener('pointerdown',e=>{ stage.setPointerCapture(e.pointerId); const r=stage.getBoundingClientRect();
+  ptrs.set(e.pointerId,{x:e.clientX-r.left,y:e.clientY-r.top}); g0=gest(); });
+stage.addEventListener('pointermove',e=>{ if(!ptrs.has(e.pointerId)) return; const r=stage.getBoundingClientRect();
+  ptrs.set(e.pointerId,{x:e.clientX-r.left,y:e.clientY-r.top}); const g=gest();
+  if(g0 && ptrs.size===2 && g0.d>0){ zoomAbout(g0.x,g0.y,V.z*g.d/g0.d); }
+  if(g0){ V.cx-=(g.x-g0.x)/V.z; V.cy-=(g.y-g0.y)/V.z; }
+  g0=g; update(); scheduleRender(); });
+const up=e=>{ ptrs.delete(e.pointerId); g0=ptrs.size?gest():null; };
+stage.addEventListener('pointerup',up); stage.addEventListener('pointercancel',up);
+stage.addEventListener('wheel',e=>{ e.preventDefault(); const r=stage.getBoundingClientRect();
+  zoomAbout(e.clientX-r.left,e.clientY-r.top,V.z*Math.exp(-e.deltaY/400)); update(); scheduleRender(); },{passive:false});
+stage.addEventListener('dblclick',e=>{ const r=stage.getBoundingClientRect(); zoomAbout(e.clientX-r.left,e.clientY-r.top,V.z*2); update(); scheduleRender(); });
+function setSeg(){ $('#vColor').classList.toggle('on',V.color); $('#vOfficial').classList.toggle('on',!V.color); if(gPieces) gPieces.style.display=V.color?'':'none'; }
+$('#vColor').onclick=()=>{ V.color=true; setSeg(); };
+$('#vOfficial').onclick=()=>{ V.color=false; setSeg(); };
+$('#vClose').onclick=()=>{ $('#viewer').classList.add('hidden'); if(V.task) try{V.task.cancel();}catch(e){} };
+window.addEventListener('resize',()=>{ if(!$('#viewer').classList.contains('hidden')){ update(); scheduleRender(); } });
+
+/* ---------- GPS + track ---------- */
+let gps=null, watch=null, follow=false, meMarker=null, recording=false;
+let track=store.get('track',[]);
+function trackGeo(){ return {type:'FeatureCollection',features:track.length>1?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:track.map(p=>[p[0],p[1]])}}]:[]}; }
+function startGps(){
+  if(watch!==null) return;
+  if(!navigator.geolocation){ toast('Location not available in this browser'); return; }
+  watch=navigator.geolocation.watchPosition(pos=>{
+    gps=[pos.coords.longitude,pos.coords.latitude];
+    if(!meMarker){ const el=document.createElement('div'); el.className='me'; meMarker=new maplibregl.Marker({element:el}).setLngLat(gps).addTo(map); }
+    meMarker.setLngLat(gps);
+    if(follow){ map.easeTo({center:gps, zoom:Math.max(map.getZoom(),13)}); follow=false; }
+    if(recording){ const last=track[track.length-1];
+      if(!last || Math.hypot((gps[0]-last[0])*80000,(gps[1]-last[1])*111000)>8){ track.push([+gps[0].toFixed(6),+gps[1].toFixed(6),Date.now()]); store.set('track',track);
+        const s=map.getSource('track'); if(s) s.setData(trackGeo()); } }
+    if(!$('#viewer').classList.contains('hidden')) update();
+  }, err=>toast('Location: '+err.message,4000), {enableHighAccuracy:true, maximumAge:5000, timeout:20000});
+}
+$('#btnLocate').onclick=()=>{ follow=true; $('#btnLocate').classList.add('on'); startGps(); if(gps) map.easeTo({center:gps,zoom:Math.max(map.getZoom(),13)}); };
+$('#btnTrack').onclick=()=>{ recording=!recording; $('#btnTrack').classList.toggle('on',recording); startGps();
+  toast(recording?'Recording track – keep the screen on':'Track paused'); };
+
+/* ---------- top bar ---------- */
+$('#btnToday').onclick=e=>{ todayOn=!todayOn; e.currentTarget.classList.toggle('on',todayOn); e.currentTarget.setAttribute('aria-pressed',todayOn);
+  if(map.getLayer('routes')) map.setPaintProperty('routes','line-color',lineColor()); };
+$('#btnBase').onclick=e=>{ base=base==='img'?'topo':'img'; map.setLayoutProperty('img','visibility',base==='img'?'visible':'none');
+  map.setLayoutProperty('topo','visibility',base==='topo'?'visible':'none'); e.currentTarget.textContent=base==='img'?'Imagery':'Topo'; };
+$('#btnBlm').onclick=e=>{ const on=e.currentTarget.getAttribute('aria-pressed')!=='true'; e.currentTarget.setAttribute('aria-pressed',on); e.currentTarget.classList.toggle('on',on);
+  ['areas','areas-edge'].forEach(l=>map.setLayoutProperty(l,'visibility',on?'visible':'none')); };
+$('#btnMenu').onclick=()=>{ $('#menu').classList.remove('hidden'); refreshStore(); trackInfo(); };
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{ const id=b.dataset.close; if(id==='card') closeCard(); else $('#'+id).classList.add('hidden'); });
+
+/* ---------- offline ---------- */
+async function refreshStore(){
+  const o=$('#oStore');
+  if(!('caches' in window)){ o.textContent='Offline storage is not available here. Add this page to your Home Screen and open it from there.'; return; }
+  try{ const est=await navigator.storage.estimate(); const p=navigator.storage.persisted?await navigator.storage.persisted():false;
+    o.textContent=`Stored offline: ${(est.usage/1e6).toFixed(0)} MB of ${(est.quota/1e6).toFixed(0)} MB allowed. ${p?'Protected from automatic cleanup.':'Not yet protected from cleanup.'}`;
+  }catch(e){ o.textContent='Storage size unknown.'; }
+}
+async function cacheUrls(name, urls, label){
+  const c=await caches.open(name); let done=0, failed=0; const m=$('#oMsg');
+  try{ if(navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
+  const q=[...urls]; const work=async()=>{ while(q.length){ const u=q.shift();
+      try{ if(!(await c.match(u))){ const r=await fetch(u,{mode:'cors'}); if(r.ok) await c.put(u,r); else failed++; } }catch(e){ failed++; }
+      done++; m.textContent=`${label}: ${done} / ${urls.length}${failed?` (${failed} failed)`:''}`; } };
+  await Promise.all([work(),work(),work(),work()]);
+  m.textContent=`${label}: saved ${done-failed} of ${urls.length}.`; refreshStore();
+}
+$('#oPdfs').onclick=()=>cacheUrls('mvum-pdfs', sheets.map(s=>new URL(s.pdf,location.href).href).concat(sheets.map(s=>new URL(`sheets/${s.id}.json`,location.href).href)), 'MVUM files');
+$('#oTiles').onclick=()=>{
+  const b=map.getBounds(), z0=Math.max(8,Math.floor(map.getZoom())), urls=[];
+  const t=(lon,lat,z)=>{ const n=2**z, x=Math.floor((lon+180)/360*n), r=lat*Math.PI/180; return [x, Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)]; };
+  for(let z=z0; z<=Math.min(16,z0+4); z++){ const [x0,y0]=t(b.getWest(),b.getNorth(),z), [x1,y1]=t(b.getEast(),b.getSouth(),z);
+    for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++) urls.push(TILE[base].replace('{z}',z).replace('{x}',x).replace('{y}',y)); }
+  if(urls.length>6000){ $('#oMsg').textContent=`That view needs ${urls.length} tiles. Zoom in closer and try again (limit 6,000).`; return; }
+  cacheUrls('map-tiles', urls, `Map tiles z${z0}–${Math.min(16,z0+4)}`);
+};
+function trackInfo(){
+  const mi = track.reduce((s,p,i)=> i ? s+Math.hypot((p[0]-track[i-1][0])*80000,(p[1]-track[i-1][1])*111000)/1609.34 : 0, 0);
+  $('#tInfo').textContent = track.length ? `${track.length} points, ${mi.toFixed(1)} mi.` : 'No track recorded.';
+  const gpx='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="SxS Routes" xmlns="http://www.topografix.com/GPX/1/1"><trk><name>SxS track</name><trkseg>'+
+    track.map(p=>`<trkpt lat="${p[1]}" lon="${p[0]}"><time>${new Date(p[2]).toISOString()}</time></trkpt>`).join('')+'</trkseg></trk></gpx>';
+  const a=$('#tGpx'); if(a.dataset.url) URL.revokeObjectURL(a.dataset.url); a.dataset.url=URL.createObjectURL(new Blob([gpx],{type:'application/gpx+xml'})); a.href=a.dataset.url;
+}
+$('#tClear').onclick=()=>{ track=[]; store.set('track',track); const s=map.getSource('track'); if(s) s.setData(trackGeo()); trackInfo(); };
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+}

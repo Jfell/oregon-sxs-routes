@@ -1,0 +1,21 @@
+const SHELL='shell-v1';
+const FILES=['./','index.html','app.css','app.js','manifest.json','icon-192.png','icon-512.png','lib/maplibre-gl.js','lib/maplibre-gl.css','lib/pdf.min.js','lib/pdf.worker.min.js','data/routes.geojson','data/blm_areas.geojson','data/sheets.json'];
+self.addEventListener('install',e=>{ e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())); });
+self.addEventListener('activate',e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('shell-')&&k!==SHELL).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
+self.addEventListener('fetch',e=>{
+  const req=e.request; if(req.method!=='GET') return;
+  const url=new URL(req.url);
+  const isTile=url.hostname==='basemap.nationalmap.gov';
+  const isPdf=url.pathname.endsWith('.pdf')||url.pathname.includes('/sheets/');
+  e.respondWith((async()=>{
+    const hit=await caches.match(req,{ignoreSearch:true}); if(hit) return hit;
+    try{
+      const r=await fetch(req);
+      if(r.ok && (isTile||isPdf)){ const c=await caches.open(isTile?'map-tiles':'mvum-pdfs'); c.put(req,r.clone()); }
+      return r;
+    }catch(err){
+      if(req.mode==='navigate'){ const s=await caches.match('index.html'); if(s) return s; }
+      return new Response('',{status:504,statusText:'offline'});
+    }
+  })());
+});
