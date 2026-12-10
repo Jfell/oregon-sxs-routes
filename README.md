@@ -1,11 +1,18 @@
 # Oregon SxS Routes (prototype)
 
-Map of SxS-legal routes (USFS MVUM + BLM Oregon data, Region 1 / Central Oregon) with
+Map of SxS-legal routes statewide (USFS MVUM + BLM Oregon data, all of Oregon) with
 tap-to-drill-down: route → color-coded MVUM sheet at that spot → unmodified official MVUM PDF.
 
 - `pdf/` holds the official USDA Forest Service MVUM PDFs, unmodified (SHA-256 shown in the app).
 - `sheets/` holds the color layer for each sheet, drawn on top of the official PDF in the app.
 - Guide only: the printed MVUM, BLM orders, county rules and posted signs govern.
+
+## Statewide coverage
+- Routes are split into 1-degree tiles (`data/routes/`, index in `data/routes_index.json`); the app loads only the tiles in view (zoom 7.5+).
+- Georeferenced MVUM sheets: Deschutes, Ochoco, Fremont-Winema, Umatilla (Oregon sheets), Mt. Hood, Willamette, Siuslaw (3 map sheets), Umpqua, Rogue River-Siskiyou, Wallowa-Whitman HCNRA (official PDF only, no color layer).
+- Malheur NF and Wallowa-Whitman NF (outside HCNRA) have no MVUM route data. Their open maintenance-level-2 roads (USFS EDW Road Basic) are drawn in light blue: open unless gated, signed or blocked; verify locally. Level 3+ gravel roads are marked "check".
+- West of the Cascades, BLM roads often cross private timberland under right-of-way agreements without public access; cards say so.
+- Not included: 50-inch-max trails, paved roads, Gifford Pinchot / Payette (out of state), Siuslaw MVUM booklets (linked only via the forest site).
 
 ## BLM documents layer
 Tap a BLM route (or, with “BLM areas” on, any spot) to see the BLM OHV designation there, the plan that set it, the field office's base plan, district alerts/closure orders and fire restrictions. Georeferenced official BLM area maps (Cline Buttes, Millican Valley, Christmas Valley Sand Dunes) open with the tapped spot pinned. Designation polygons: BLM Oregon OHV Designation Publication (statewide).

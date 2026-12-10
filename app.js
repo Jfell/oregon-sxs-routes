@@ -9,10 +9,10 @@ const TILE = {
 };
 let namesOn = store0('names', true);
 function store0(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } }
-const COLOR = {county:'#00a3a3', ride:'#0a63ff', open:'#ff8a00', closed:'#8b8f94', nosxs:'#e0201b', wide:'#9b1dff', special:'#ff00c8'};
+const COLOR = {nomvum:'#00b8ff', county:'#00a3a3', ride:'#0a63ff', open:'#ff8a00', closed:'#8b8f94', nosxs:'#e0201b', wide:'#9b1dff', special:'#ff00c8'};
 const KIND = {
   ride:['Rideable yearlong','#0a63ff'], seasonal:['Seasonal','#d97700'], nosxs:['NO SxS – highway-legal only','#e0201b'],
-  wide:['Trail over 50 in – check MVUM','#9b1dff'], county:['County road – ATV-open by ordinance','#00a3a3'], special:['Special designation – check MVUM','#c0009a']
+  wide:['Trail over 50 in – check MVUM','#9b1dff'], county:['County road – ATV-open by ordinance','#00a3a3'], nomvum:['Open road – forest has no MVUM','#00b8ff'], special:['Special designation – check MVUM','#c0009a']
 };
 let todayOn = true, sheets = [], routes = null, base = 'img', BLM = null, RULES = null, AREAS = null;
 const store = {
@@ -50,16 +50,16 @@ map.addControl(new maplibregl.ScaleControl({unit:'imperial'}), 'bottom-left');
 map.on('moveend', ()=>store.set('view',{c:map.getCenter().toArray(), z:map.getZoom()}));
 
 function lineColor(){
-  return ['match',['get', todayOn ? 'st' : 'st0'], 'ride',COLOR.ride,'open',COLOR.open,'closed',COLOR.closed,'nosxs',COLOR.nosxs,'wide',COLOR.wide,'county',COLOR.county,COLOR.special];
+  return ['match',['get', todayOn ? 'st' : 'st0'], 'ride',COLOR.ride,'open',COLOR.open,'closed',COLOR.closed,'nosxs',COLOR.nosxs,'wide',COLOR.wide,'county',COLOR.county,'nomvum',COLOR.nomvum,COLOR.special];
 }
 map.on('load', async ()=>{
   toast('Loading routes…', 0);
   const J=u=>fetch(u).then(x=>x.json());
-  const [r, a, s, bm, bd, cr, em, ru, ar] = await Promise.all([J('data/routes.geojson'), J('data/blm_areas.geojson'), J('data/sheets.json'), J('data/blm_maps.json'), J('data/blm_docs.json'),
+  const [ri, a, s, bm, bd, cr, em, ru, ar] = await Promise.all([J('data/routes_index.json'), J('data/blm_areas.geojson'), J('data/sheets.json'), J('data/blm_maps.json'), J('data/blm_docs.json'),
     J('data/county_roads.geojson'), J('data/extra_maps.json'), J('data/rules.json'), J('data/areas.geojson')]);
   sheets = s.concat(bm, em); BLM = bd; RULES = ru; AREAS = ar; indexPolys(ar);
   for(const f of cr.features){ f.properties.s='CO'; f.properties.d=`${f.properties.co} County road open to ATVs by county ordinance.`; }
-  r.features = cr.features.concat(r.features); routes = r;
+  RIDX = ri; const r = {type:'FeatureCollection', features: cr.features}; routes = r;
   ar.features.forEach(f=>{ if(f.properties.t==='tma') f.properties.on = tmaToday(f.properties)==='active' ? 1 : 0; });
   map.addSource('zones',{type:'geojson',data:{type:'FeatureCollection',features:ar.features.filter(f=>f.properties.t==='tma')}});
   map.addLayer({id:'tma',type:'fill',source:'zones',layout:{visibility:'none'},paint:{'fill-color':'#7b1fa2','fill-opacity':['case',['==',['get','on'],1],0.28,0.04]}});
@@ -67,8 +67,7 @@ map.on('load', async ()=>{
   map.addSource('own',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   map.addLayer({id:'own',type:'fill',source:'own',layout:{visibility:'none'},paint:{'fill-color':['match',['get','k'],'v','#ff3b30','i','#ff9f0a','t','#a05a2c','s','#34c759','#8e8e93'],'fill-opacity':0.2}});
   map.addLayer({id:'own-edge',type:'line',source:'own',layout:{visibility:'none'},minzoom:10,paint:{'line-color':['match',['get','k'],'v','#c4261d','i','#c77600','t','#6e3b16','s','#1f8a3e','#636366'],'line-width':1}});
-  r.features.forEach(f=>{ f.properties.l=shortName(f.properties); });
-  r.features.forEach((f,i)=>{ f.id=i; f.properties.st=status(f.properties); f.properties.st0 = f.properties.c==='seasonal'?'open':f.properties.c; });
+  prepFeats(r.features);
   map.addSource('areas',{type:'geojson',data:a});
   map.addLayer({id:'areas',type:'fill',source:'areas',layout:{visibility:'none'},paint:{'fill-color':['match',['get','k'],'Open','#18b84a','Limited to Designated','#ff9000','#e0201b'],'fill-opacity':0.22}});
   map.addLayer({id:'areas-edge',type:'line',source:'areas',layout:{visibility:'none'},paint:{'line-color':['match',['get','k'],'Open','#0d8a35','Limited to Designated','#c76d00','#b3261e'],'line-width':1.5}});
@@ -82,9 +81,26 @@ map.on('load', async ()=>{
     paint:{'text-color':'#0b1f44','text-halo-color':'#ffffff','text-halo-width':1.8}});
   map.addSource('track',{type:'geojson',data:trackGeo()});
   map.addLayer({id:'track',type:'line',source:'track',paint:{'line-color':'#111','line-width':3.5}});
-  $('#oPdfMb').textContent = Math.round(sheets.reduce((t,x)=>t+x.mb,0));
-  toast(`${r.features.length.toLocaleString()} routes loaded`);
+  $('#oAllMb').textContent = Math.round(sheets.reduce((t,x)=>t+x.mb,0)+RIDX.tiles.reduce((t,x)=>t+x.mb/5,0));
+  const upd=()=>{ const v=offlineSet(); $('#oPdfMb').textContent=Math.max(1,Math.round(v.mb)); }; map.on('moveend',upd); upd();
+  map.on('moveend', loadTilesInView); await loadTilesInView();
 });
+/* ---------- route tiles: load the 1-degree files the view needs ---------- */
+let RIDX=null, nextId=0; const tileState={};
+function prepFeats(fs){ for(const f of fs){ const p=f.properties; if(typeof p.d==='number') p.d=RIDX.descs[p.d]; p.l=shortName(p); f.id=nextId++; p.st=status(p); p.st0=p.c==='seasonal'?'open':p.c; } }
+async function loadTilesInView(){
+  if(!RIDX) return; const b=map.getBounds(), z=map.getZoom();
+  const pad=z<9?0:0.25, W=b.getWest()-pad, E=b.getEast()+pad, S=b.getSouth()-pad, N=b.getNorth()+pad;
+  const need=RIDX.tiles.filter(t=>!tileState[t.f] && t.b[0]<=E && t.b[2]>=W && t.b[1]<=N && t.b[3]>=S);
+  if(!need.length) return;
+  if(z<7.5){ if(!Object.keys(tileState).length) toast('Zoom in to load routes for an area',3000); return; }
+  need.forEach(t=>tileState[t.f]='loading'); toast('Loading routes…',0);
+  const got=await Promise.all(need.map(t=>fetch(t.f).then(x=>x.json()).then(d=>{ tileState[t.f]='ok'; return d.features; }).catch(e=>{ delete tileState[t.f]; return []; })));
+  for(const fs of got){ prepFeats(fs); for(const f of fs) routes.features.push(f); }
+  map.getSource('routes').setData(routes);
+  toast(`${routes.features.length.toLocaleString()} routes loaded`);
+}
+window.loadTilesInView=loadTilesInView;
 
 map.on('click', e=>{
   const p=e.point, b=[[p.x-14,p.y-14],[p.x+14,p.y+14]];
@@ -119,6 +135,7 @@ async function showCard(f, ll){
     if(!p.open && !p.closed) t.textContent='Gated seasonally – dates not recorded by BLM. Obey gate and signs.';
   } else if(p.c==='nosxs'){ t.textContent='Not legal for SxS'; t.className='today closed'; }
   else if(p.c==='county'){ const cr=RULES.counties[p.co]||{}; t.textContent = cr.s==='all' ? 'Open to ATVs (all county roads)' : 'Open to ATVs – a few roads in this county are closed; obey signs'; t.className='today '+(cr.s==='all'?'open':'unk'); }
+  else if(p.c==='nomvum'){ t.textContent='Open unless gated, signed or blocked – verify'; t.className='today unk'; }
   else { t.textContent = p.c==='ride' ? 'Open today' : ''; t.className='today open'; }
   $('#cDesc').textContent = p.d;
   const box=$('#cSheets'); box.innerHTML='';
@@ -128,7 +145,7 @@ async function showCard(f, ll){
   if(p.s!=='FS'){ await renderBlm(ll, box); await renderSpot(ll, box, {}); return; }
   $('#cSrc').textContent='Finding this spot on the official MVUM…';
   const found = await sheetsAt(ll.lng, ll.lat, 'fs');
-  if(!found.length){ $('#cSrc').textContent='This spot is not on the Deschutes or Ochoco MVUM sheets in this prototype.'; await renderSpot(ll, box, {}); return; }
+  if(!found.length){ $('#cSrc').textContent = p.c==='nomvum' ? 'No Motor Vehicle Use Map is published for this part of the forest.' : 'No georeferenced MVUM sheet covers this spot yet – check the forest MVUM.'; await renderSpot(ll, box, {}); return; }
   for(const h of found.slice(0,2)){
     const b1=document.createElement('button'); b1.className='btn'; b1.textContent=`Open ${h.s.title}`;
     b1.onclick=()=>openViewer(h.s, ll.lng, ll.lat, true); box.appendChild(b1);
@@ -502,7 +519,16 @@ async function cacheUrls(name, urls, label){
   await Promise.all([work(),work(),work(),work()]);
   m.textContent=`${label}: saved ${done-failed} of ${urls.length}.`; refreshStore();
 }
-$('#oPdfs').onclick=()=>cacheUrls('mvum-pdfs', sheets.map(s=>new URL(s.pdf,location.href).href).concat(sheets.map(s=>new URL(`sheets/${s.id}.json`,location.href).href), ['data/blm_units.geojson','data/ownership.geojson'].map(u=>new URL(u,location.href).href)), 'Official maps');
+function offlineSet(all){
+  const b=map.getBounds(), W=b.getWest(), E=b.getEast(), S=b.getSouth(), N=b.getNorth();
+  const hit=bb=>bb[0]<=E && bb[2]>=W && bb[1]<=N && bb[3]>=S;
+  const sh=all?sheets:sheets.filter(s=>{ const xs=s.quad.map(q=>q[0]), ys=s.quad.map(q=>q[1]); return hit([Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]); });
+  const tl=RIDX?(all?RIDX.tiles:RIDX.tiles.filter(t=>hit(t.b))):[];
+  const urls=sh.map(s=>s.pdf).concat(sh.map(s=>`sheets/${s.id}.json`), ['data/blm_units.geojson','data/ownership.geojson'], tl.map(t=>t.f)).map(u=>new URL(u,location.href).href);
+  return {urls, mb: sh.reduce((t,x)=>t+x.mb,0)+tl.reduce((t,x)=>t+x.mb/5,0)+3};
+}
+$('#oPdfs').onclick=()=>cacheUrls('mvum-pdfs', offlineSet(false).urls, 'Official maps & routes (this view)');
+$('#oAll').onclick=()=>{ if(confirm('Download every official map and all statewide routes? This is several hundred MB – use Wi-Fi.')) cacheUrls('mvum-pdfs', offlineSet(true).urls, 'Everything statewide'); };
 $('#oTiles').onclick=()=>{
   const b=map.getBounds(), z0=Math.max(8,Math.floor(map.getZoom())), urls=[];
   const t=(lon,lat,z)=>{ const n=2**z, x=Math.floor((lon+180)/360*n), r=lat*Math.PI/180; return [x, Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)]; };

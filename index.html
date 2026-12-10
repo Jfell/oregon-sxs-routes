@@ -19,7 +19,7 @@
 <div id="map"></div>
 
 <header id="bar">
-  <div class="brand">SxS Routes <span>Central Oregon + county roads &amp; rules statewide</span></div>
+  <div class="brand">SxS Routes <span>Oregon statewide</span></div>
   <div class="tools">
     <button id="btnToday" class="chip on" aria-pressed="true" title="Grey out seasonal routes closed today">Open today</button>
     <button id="btnBase" class="chip" title="Switch base map">Imagery</button>
@@ -74,6 +74,7 @@
     <li><i style="--c:#8b8f94"></i>Seasonal – closed today (or dates not recorded)</li>
     <li><i style="--c:#e0201b"></i>NO SxS – highway-legal vehicles only (gravel)</li>
     <li><i style="--c:#9b1dff"></i>Trail open over 50 in – confirm on MVUM</li>
+    <li><i style="--c:#00b8ff"></i>Malheur &amp; Wallowa-Whitman NF road – no MVUM published; open unless gated/signed closed</li>
     <li><i style="--c:#00a3a3"></i>County road open to ATVs by county ordinance (Lake, Grant, Baker, Union)</li>
     <li><i class="solid" style="--c:#111"></i>Your recorded track</li>
   </ul>
@@ -95,7 +96,8 @@
   <h3>Offline</h3>
   <p class="small" id="oStore">Checking storage…</p>
   <div class="actions">
-    <button id="oPdfs" class="btn">Save all official maps &amp; data (<span id="oPdfMb"></span> MB)</button>
+    <button id="oPdfs" class="btn">Save official maps &amp; routes for this view (~<span id="oPdfMb"></span> MB)</button>
+    <button id="oAll" class="btn ghost">Save everything statewide (~<span id="oAllMb"></span> MB)</button>
     <button id="oTiles" class="btn">Save map tiles for this view</button>
   </div>
   <p class="small" id="oMsg"></p>
