@@ -10,7 +10,7 @@ const KIND = {
   ride:['Rideable yearlong','#0a63ff'], seasonal:['Seasonal','#d97700'], nosxs:['NO SxS – highway-legal only','#e0201b'],
   wide:['Trail over 50 in – check MVUM','#9b1dff'], special:['Special designation – check MVUM','#c0009a']
 };
-let todayOn = true, sheets = [], routes = null, base = 'img';
+let todayOn = true, sheets = [], routes = null, base = 'img', BLM = null;
 const store = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
@@ -37,6 +37,7 @@ const map = new maplibregl.Map({
       topo:{type:'raster', tiles:[TILE.topo], tileSize:256, maxzoom:16, attribution:'USGS The National Map'}},
     layers:[{id:'img',type:'raster',source:'img'},{id:'topo',type:'raster',source:'topo',layout:{visibility:'none'}}]}
 });
+window.sxsMap=map;
 map.addControl(new maplibregl.ScaleControl({unit:'imperial'}), 'bottom-left');
 map.on('moveend', ()=>store.set('view',{c:map.getCenter().toArray(), z:map.getZoom()}));
 
@@ -45,8 +46,9 @@ function lineColor(){
 }
 map.on('load', async ()=>{
   toast('Loading routes…', 0);
-  const [r, a, s] = await Promise.all([fetch('data/routes.geojson').then(x=>x.json()), fetch('data/blm_areas.geojson').then(x=>x.json()), fetch('data/sheets.json').then(x=>x.json())]);
-  sheets = s; routes = r;
+  const J=u=>fetch(u).then(x=>x.json());
+  const [r, a, s, bm, bd] = await Promise.all([J('data/routes.geojson'), J('data/blm_areas.geojson'), J('data/sheets.json'), J('data/blm_maps.json'), J('data/blm_docs.json')]);
+  sheets = s.concat(bm); routes = r; BLM = bd;
   r.features.forEach((f,i)=>{ f.id=i; f.properties.st=status(f.properties); f.properties.st0 = f.properties.c==='seasonal'?'open':f.properties.c; });
   map.addSource('areas',{type:'geojson',data:a});
   map.addLayer({id:'areas',type:'fill',source:'areas',layout:{visibility:'none'},paint:{'fill-color':['match',['get','k'],'Open','#18b84a','Limited to Designated','#ff9000','#e0201b'],'fill-opacity':0.22}});
@@ -64,8 +66,9 @@ map.on('load', async ()=>{
 map.on('click', e=>{
   const p=e.point, b=[[p.x-14,p.y-14],[p.x+14,p.y+14]];
   const hits = map.queryRenderedFeatures(b,{layers:['routes']});
-  if(!hits.length){ closeCard(); return; }
-  showCard(hits[0], e.lngLat);
+  if(hits.length){ showCard(hits[0], e.lngLat); return; }
+  if($('#btnBlm').getAttribute('aria-pressed')==='true'){ showAreaCard(e.lngLat); return; }
+  closeCard();
 });
 
 /* ---------- route card ---------- */
@@ -89,9 +92,9 @@ async function showCard(f, ll){
   const box=$('#cSheets'); box.innerHTML='';
   $('#cSrc').textContent='';
   $('#card').classList.remove('hidden');
-  if(p.s!=='FS'){ $('#cSrc').textContent='BLM ground has no MVUM. Legality comes from the BLM OHV designation (turn on “BLM areas”). Unshaded BLM land is limited to existing roads and trails.'; return; }
+  if(p.s!=='FS'){ await renderBlm(ll, box); return; }
   $('#cSrc').textContent='Finding this spot on the official MVUM…';
-  const found = await sheetsAt(ll.lng, ll.lat);
+  const found = await sheetsAt(ll.lng, ll.lat, 'fs');
   if(!found.length){ $('#cSrc').textContent='This spot is not on the Deschutes or Ochoco MVUM sheets in this prototype.'; return; }
   for(const h of found.slice(0,2)){
     const b1=document.createElement('button'); b1.className='btn'; b1.textContent=`Open ${h.s.title}`;
@@ -111,12 +114,14 @@ const pieceCache = {};
 async function pieces(s){ if(!pieceCache[s.id]) pieceCache[s.id]=fetch(`sheets/${s.id}.json`).then(r=>r.json()); return pieceCache[s.id]; }
 function segDist(px,py,a,b){ const dx=b[0]-a[0], dy=b[1]-a[1], L=dx*dx+dy*dy; let t=L?((px-a[0])*dx+(py-a[1])*dy)/L:0; t=Math.max(0,Math.min(1,t));
   return Math.hypot(px-a[0]-t*dx, py-a[1]-t*dy); }
-async function sheetsAt(lon,lat){
+async function sheetsAt(lon,lat,kind){
   const out=[];
   for(const s of sheets){
+    if((s.kind==='blm')!==(kind==='blm')) continue;
     if(!inQuad(s.quad,lon,lat)) continue;
     const [x,y]=poly(s,lon,lat); const f=s.frame;
     if(x<f[0]||x>f[2]||y<f[1]||y>f[3]) continue;
+    if(s.kind==='blm'){ out.push({s,d:0}); continue; }
     const P=(await pieces(s)).pieces||{}; let d=1e9;
     for(const k in P) for(const ln of P[k]) for(let i=1;i<ln.length;i++){ const dd=segDist(x,y,ln[i-1],ln[i]); if(dd<d) d=dd; }
     out.push({s,d});
@@ -133,7 +138,9 @@ async function openViewer(s, lon, lat, color){
   V.sheet=s; V.color=color; setSeg();
   $('#viewer').classList.remove('hidden');
   $('#vTitle').textContent=s.title; $('#vSub').textContent='Loading…';
-  $('#vBusy').classList.remove('hidden'); $('#vBusy').textContent=`Loading official MVUM (${s.mb} MB)…`;
+  const isB=s.kind==='blm';
+  $('#vBusy').classList.remove('hidden'); $('#vBusy').textContent=`Loading official ${isB?'BLM map':'MVUM'} (${s.mb} MB)…`;
+  $('.seg').classList.toggle('hidden', isB);
   const [x,y]=poly(s,lon,lat); V.pin=[x,y]; V.cx=x; V.cy=y;
   V.z = Math.max(0.6, Math.min(2.2, stage.clientWidth/650));
   cv.width=1; svg.innerHTML='';
@@ -141,18 +148,18 @@ async function openViewer(s, lon, lat, color){
     if(!V.docs[s.id]) V.docs[s.id]=pdfjs.getDocument({url:s.pdf, disableRange:true, disableStream:true}).promise;
     const doc=await V.docs[s.id]; V.page=await doc.getPage(1);
     let made=''; try{ const m=await doc.getMetadata(); const d=(m.info&&m.info.CreationDate)||''; made=d.slice(2,6)+'-'+d.slice(6,8)+'-'+d.slice(8,10); }catch(e){}
-    $('#vSub').textContent = `Official USDA Forest Service MVUM${made?' · file dated '+made:''}`;
+    $('#vSub').textContent = `${isB?'Official '+s.forest+' map':'Official USDA Forest Service MVUM'}${made?' · file dated '+made:''}`;
     const P=await pieces(s); drawPieces(P);
     footer(s);
     update(); render();
-  }catch(e){ $('#vBusy').textContent='Could not load this MVUM. Save PDFs for offline use from the ☰ menu.'; }
+  }catch(e){ $('#vBusy').textContent='Could not load this map. Save official maps for offline use from the ☰ menu.'; }
 }
 function footer(s){
   const f=$('#vFoot'); f.innerHTML='';
   const a=document.createElement('a'); a.href=s.pdf; a.target='_blank'; a.rel='noopener'; a.textContent='Open full official PDF';
-  const b=document.createElement('a'); b.href=s.src; b.target='_blank'; b.rel='noopener'; b.textContent='Source: fs.usda.gov';
+  const b=document.createElement('a'); b.href=s.src; b.target='_blank'; b.rel='noopener'; b.textContent='Source: '+new URL(s.src).hostname.replace(/^www\./,'');
   const c=document.createElement('span'); c.innerHTML='File SHA‑256: <code></code>'; c.querySelector('code').textContent=s.sha256;
-  const d=document.createElement('span'); d.textContent='Color layer is drawn on top; “Official only” shows the unmodified file.';
+  const d=document.createElement('span'); d.textContent= s.kind==='blm' ? 'Unmodified official file. Yellow pin = spot you tapped, blue dot = you.' : 'Color layer is drawn on top; “Official only” shows the unmodified file.';
   f.append(a,b,c,d);
 }
 const NS='http://www.w3.org/2000/svg';
@@ -256,6 +263,73 @@ $('#btnBlm').onclick=e=>{ const on=e.currentTarget.getAttribute('aria-pressed')!
 $('#btnMenu').onclick=()=>{ $('#menu').classList.remove('hidden'); refreshStore(); trackInfo(); };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{ const id=b.dataset.close; if(id==='card') closeCard(); else $('#'+id).classList.add('hidden'); });
 
+
+/* ---------- BLM designation lookup + official documents ---------- */
+let unitsP=null;
+function loadUnits(){
+  if(!unitsP) unitsP=fetch('data/blm_units.geojson').then(r=>r.json()).then(d=>{
+    for(const f of d.features){ let a=180,b=90,c=-180,e=-90; for(const [x,y] of f.geometry.coordinates[0]){ if(x<a)a=x; if(y<b)b=y; if(x>c)c=x; if(y>e)e=y; } f.bb=[a,b,c,e]; }
+    return d; });
+  return unitsP;
+}
+function inRing(r,x,y){ let c=false; for(let i=0,j=r.length-1;i<r.length;j=i++){ const [xi,yi]=r[i],[xj,yj]=r[j];
+  if(((yi>y)!==(yj>y)) && (x<(xj-xi)*(y-yi)/(yj-yi)+xi)) c=!c; } return c; }
+async function unitsAt(lon,lat){
+  const d=await loadUnits(), out=[];
+  for(const f of d.features){ const b=f.bb; if(lon<b[0]||lon>b[2]||lat<b[1]||lat>b[3]) continue;
+    const R=f.geometry.coordinates; if(inRing(R[0],lon,lat) && !R.slice(1).some(h=>inRing(h,lon,lat))) out.push({p:f.properties, plan:d.plans[f.properties.p]}); }
+  return out;
+}
+const el=(t,c,txt)=>{ const e=document.createElement(t); if(c) e.className=c; if(txt!=null) e.textContent=txt; return e; };
+function linkList(items){ const u=el('ul','links'); for(const l of items){ const li=el('li'); const a=el('a',null,l.t); a.href=l.u; a.target='_blank'; a.rel='noopener'; li.appendChild(a); u.appendChild(li); } return u; }
+function planBlock(pl){ const d=el('div','plan'); d.appendChild(el('b',null,pl.t)); if(pl.note) d.appendChild(el('div','small',pl.note)); if(pl.links.length) d.appendChild(linkList(pl.links)); return d; }
+async function renderBlm(ll, box){
+  const src=$('#cSrc'); src.textContent='Looking up the BLM designation here…';
+  let hits=[]; try{ hits=await unitsAt(ll.lng, ll.lat); }catch(e){ src.textContent='BLM designation data not available offline yet. Save official maps from the ☰ menu.'; return; }
+  src.textContent='';
+  const wrap=el('div','blm');
+  if(!hits.length){
+    wrap.appendChild(el('p',null,'No BLM OHV designation is recorded at this exact spot. It may be private, state, county or Forest Service land. Follow posted signs.'));
+  }
+  const seen=new Set();
+  for(const h of hits){
+    const p=h.p, key=p.k+'|'+h.plan+'|'+p.o; if(seen.has(key)) continue; seen.add(key);
+    const tag=el('div','dsg',p.k); tag.dataset.k=p.k; wrap.appendChild(tag);
+    wrap.appendChild(el('p',null,BLM.dsg[p.k]||''));
+    const of=BLM.offices[p.o];
+    const bits=[of?`${of.n}, ${of.d}`:p.o]; if(p.r) bits.push(BLM.reasons[p.r]||p.r); if(p.x&&p.x.trim()) bits.push(p.x.trim());
+    wrap.appendChild(el('div','small',bits.join(' · ')));
+    if(p.rc==='Season') wrap.appendChild(el('p','warn','Seasonal restrictions apply in this area. The dates are in the plan or area map below; BLM’s data does not list them.'));
+    if(p.rc==='Other'||p.rc==='Permit') wrap.appendChild(el('p','warn','Additional restrictions apply here. Check the plan and signs.'));
+    const pl=BLM.plans[h.plan]; const docs=el('div','docs'); docs.appendChild(el('div','lbl','Set by'));
+    if(pl) docs.appendChild(planBlock(pl));
+    const base=(BLM.base[p.o]||[]).filter(b=>!pl||b.t!==pl.t);
+    if(base.length){ docs.appendChild(el('div','lbl','Base plan for this field office')); base.forEach(b=>docs.appendChild(planBlock(b))); }
+    if(of){ docs.appendChild(el('div','lbl','Closures & alerts')); docs.appendChild(linkList([{t:`${of.d} – current alerts and closure orders`,u:of.u}, BLM.general[0]])); }
+    wrap.appendChild(docs);
+  }
+  const maps=await sheetsAt(ll.lng, ll.lat, 'blm');
+  if(maps.length){
+    const m=el('div','docs'); m.appendChild(el('div','lbl','Official BLM area map'));
+    for(const {s} of maps){
+      const b=el('button','btn',`Open ${s.title} map`); b.onclick=()=>openViewer(s, ll.lng, ll.lat, false); m.appendChild(b);
+      for(const n of (BLM.mapnotes[s.id]||[])) m.appendChild(el('p','note',n));
+    }
+    m.appendChild(el('p','small','Where this area map is more specific than the designation data below, follow the map and posted signs.'));
+    wrap.insertBefore(m, wrap.firstChild);
+  }
+  wrap.appendChild(el('div','small','BLM legal status comes from the plan decisions linked here, plus any closure orders and posted signs. Plan links need a connection; the area maps and designations work offline once saved.'));
+  box.appendChild(wrap);
+}
+async function showAreaCard(ll){
+  closeCard();
+  $('#cKind').textContent='BLM land check'; $('#cKind').style.setProperty('--k','#6b4f1d');
+  $('#cName').textContent=`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`;
+  $('#cToday').textContent=''; $('#cToday').className='today'; $('#cDesc').textContent='';
+  const box=$('#cSheets'); box.innerHTML=''; $('#card').classList.remove('hidden');
+  await renderBlm(ll, box);
+}
+
 /* ---------- offline ---------- */
 async function refreshStore(){
   const o=$('#oStore');
@@ -273,7 +347,7 @@ async function cacheUrls(name, urls, label){
   await Promise.all([work(),work(),work(),work()]);
   m.textContent=`${label}: saved ${done-failed} of ${urls.length}.`; refreshStore();
 }
-$('#oPdfs').onclick=()=>cacheUrls('mvum-pdfs', sheets.map(s=>new URL(s.pdf,location.href).href).concat(sheets.map(s=>new URL(`sheets/${s.id}.json`,location.href).href)), 'MVUM files');
+$('#oPdfs').onclick=()=>cacheUrls('mvum-pdfs', sheets.map(s=>new URL(s.pdf,location.href).href).concat(sheets.map(s=>new URL(`sheets/${s.id}.json`,location.href).href), [new URL('data/blm_units.geojson',location.href).href]), 'Official maps');
 $('#oTiles').onclick=()=>{
   const b=map.getBounds(), z0=Math.max(8,Math.floor(map.getZoom())), urls=[];
   const t=(lon,lat,z)=>{ const n=2**z, x=Math.floor((lon+180)/360*n), r=lat*Math.PI/180; return [x, Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)]; };

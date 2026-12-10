@@ -1,0 +1,577 @@
+{
+ "plans": {
+  "Oregon Greater Sage-Grouse Resource Management Plan Amendment": {
+   "t": "Oregon Greater Sage-Grouse RMP Amendment (2015, amended 2019 & 2025)",
+   "links": [
+    {
+     "t": "2015 Record of Decision (PDF)",
+     "u": "https://www.blm.gov/sites/blm.gov/files/greater_sage-grouse_record-of-decision.pdf"
+    },
+    {
+     "t": "2015 plan documents",
+     "u": "https://eplanning.blm.gov/eplanning-ui/project/60100/510"
+    },
+    {
+     "t": "2025 Oregon ROD & amendment",
+     "u": "https://eplanning.blm.gov/eplanning-ui/project/2016719/510"
+    }
+   ],
+   "note": "This amendment layered sage-grouse decisions on top of the field office's base plan, listed below."
+  },
+  "John Day Basin Resource Management Plan (2015)": {
+   "t": "John Day Basin RMP (2015)",
+   "links": [
+    {
+     "t": "Record of Decision & RMP (PDF)",
+     "u": "https://www.rivers.gov/sites/rivers/files/documents/plans/john-day-plan-rod.pdf"
+    },
+    {
+     "t": "Plan documents",
+     "u": "https://eplanning.blm.gov/eplanning-ui/project/55483/510"
+    }
+   ]
+  },
+  "Lakeview Resource Management Plan Amendment": {
+   "t": "Lakeview RMP (2003), amended January 2025",
+   "links": [
+    {
+     "t": "2025 Record of Decision & amendment",
+     "u": "https://eplanning.blm.gov/eplanning-ui/project/114300/510"
+    },
+    {
+     "t": "2003 RMP & ROD (PDF)",
+     "u": "https://www.blm.gov/sites/default/files/Lakeview_RMP_Text_Appendices.pdf"
+    }
+   ],
+   "note": "The 2025 amendment changed OHV designations."
+  },
+  "Northwestern and Coastal Oregon RMP 2016": {
+   "t": "Northwestern & Coastal Oregon RMP (2016)",
+   "links": [
+    {
+     "t": "Plan documents",
+     "u": "https://eplanning.blm.gov/eplanning-ui/project/57902/510"
+    },
+    {
+     "t": "BLM Western Oregon RMP page",
+     "u": "https://www.blm.gov/programs/planning-and-nepa/near-you/oregon-washington/rmps-westernoregon"
+    }
+   ]
+  },
+  "Southwestern Oregon RMP 2016": {
+   "t": "Southwestern Oregon RMP (2016)",
+   "links": [
+    {
+     "t": "Plan documents",
+     "u": "https://eplanning.blm.gov/eplanning-ui/project/57902/510"
+    },
+    {
+     "t": "BLM Western Oregon RMP page",
+     "u": "https://www.blm.gov/programs/planning-and-nepa/near-you/oregon-washington/rmps-westernoregon"
+    }
+   ]
+  },
+  "Southeastern Oregon Resource Management Plan Amendment": {
+   "t": "Southeastern Oregon RMP (2002), amended 2024",
+   "links": [
+    {
+     "t": "2024 Record of Decision & amendment",
+     "u": "https://eplanning.blm.gov/eplanning-ui/project/87435/510"
+    },
+    {
+     "t": "2002 RMP & ROD (PDF)",
+     "u": "https://www.blm.gov/sites/default/files/SEORMP-ROD.pdf"
+    }
+   ]
+  },
+  "White National Wild and Scenic River Management Plan 1994": {
+   "t": "White Wild & Scenic River Plan (1994)",
+   "links": [
+    {
+     "t": "Plan (PDF)",
+     "u": "https://www.rivers.gov/sites/rivers/files/documents/plans/white-plan.pdf"
+    }
+   ]
+  },
+  "Cascade-Siskiyou National Monument Record of Decision and Resource Management Plan": {
+   "t": "Cascade-Siskiyou National Monument RMP (2025)",
+   "links": [
+    {
+     "t": "2025 Record of Decision & RMP",
+     "u": "https://eplanning.blm.gov/eplanning-ui/project/2023675/510"
+    },
+    {
+     "t": "2008 ROD & RMP (PDF, replaced)",
+     "u": "https://www.blm.gov/sites/blm.gov/files/CSNM%20ROD%20and%20RMP_8-15-08.pdf"
+    }
+   ]
+  },
+  "Unknown": {
+   "t": "Plan not recorded in BLM data",
+   "links": []
+  }
+ },
+ "base": {
+  "ORP06": [
+   {
+    "t": "Upper Deschutes RMP (2005)",
+    "links": [
+     {
+      "t": "Record of Decision & RMP (PDF, 8 MB)",
+      "u": "https://eplanning.blm.gov/document/?id=63712786-9bf2-f011-8407-001dd8084346"
+     },
+     {
+      "t": "Plan documents & maps",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/36346/510"
+     }
+    ],
+    "note": "Covers the western Deschutes Field Office. The eastern part (Brothers area) is still under the 1989 Brothers/La Pine RMP, which is not posted online; ask the Prineville District."
+   }
+  ],
+  "ORP04": [
+   {
+    "t": "John Day Basin RMP (2015)",
+    "links": [
+     {
+      "t": "Record of Decision & RMP (PDF)",
+      "u": "https://www.rivers.gov/sites/rivers/files/documents/plans/john-day-plan-rod.pdf"
+     },
+     {
+      "t": "Plan documents",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/55483/510"
+     }
+    ]
+   }
+  ],
+  "ORL05": [
+   {
+    "t": "Lakeview RMP (2003), amended January 2025",
+    "links": [
+     {
+      "t": "2025 Record of Decision & amendment",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/114300/510"
+     },
+     {
+      "t": "2003 RMP & ROD (PDF)",
+      "u": "https://www.blm.gov/sites/default/files/Lakeview_RMP_Text_Appendices.pdf"
+     }
+    ],
+    "note": "The 2025 amendment changed OHV designations."
+   }
+  ],
+  "ORB05": [
+   {
+    "t": "Three Rivers RMP (1992)",
+    "links": [
+     {
+      "t": "Record of Decision (PDF)",
+      "u": "https://www.blm.gov/sites/default/files/Three_Rivers_RMP_DR_0.pdf"
+     }
+    ]
+   }
+  ],
+  "ORB06": [
+   {
+    "t": "Andrews Management Unit RMP (2005)",
+    "links": [
+     {
+      "t": "ROD & RMP (PDF)",
+      "u": "https://www.blm.gov/sites/default/files/Andrews20ROD-RMP.pdf"
+     }
+    ]
+   },
+   {
+    "t": "Steens Mountain CMPA RMP (2005)",
+    "links": [
+     {
+      "t": "ROD & RMP (PDF)",
+      "u": "https://www.blm.gov/sites/blm.gov/files/Steens%20ROD-RMP.pdf"
+     }
+    ]
+   }
+  ],
+  "ORV04": [
+   {
+    "t": "Southeastern Oregon RMP (2002), amended 2024",
+    "links": [
+     {
+      "t": "2024 Record of Decision & amendment",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/87435/510"
+     },
+     {
+      "t": "2002 RMP & ROD (PDF)",
+      "u": "https://www.blm.gov/sites/default/files/SEORMP-ROD.pdf"
+     }
+    ]
+   }
+  ],
+  "ORV05": [
+   {
+    "t": "Baker RMP (1989)",
+    "links": [
+     {
+      "t": "Record of Decision (PDF)",
+      "u": "https://www.blm.gov/sites/blm.gov/files/Baker_RMP.pdf"
+     }
+    ]
+   }
+  ],
+  "ORL04": [
+   {
+    "t": "Southwestern Oregon RMP (2016)",
+    "links": [
+     {
+      "t": "Plan documents",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/57902/510"
+     },
+     {
+      "t": "BLM Western Oregon RMP page",
+      "u": "https://www.blm.gov/programs/planning-and-nepa/near-you/oregon-washington/rmps-westernoregon"
+     }
+    ]
+   }
+  ],
+  "ORM05": [
+   {
+    "t": "Southwestern Oregon RMP (2016)",
+    "links": [
+     {
+      "t": "Plan documents",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/57902/510"
+     },
+     {
+      "t": "BLM Western Oregon RMP page",
+      "u": "https://www.blm.gov/programs/planning-and-nepa/near-you/oregon-washington/rmps-westernoregon"
+     }
+    ]
+   }
+  ],
+  "ORM06": [
+   {
+    "t": "Southwestern Oregon RMP (2016)",
+    "links": [
+     {
+      "t": "Plan documents",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/57902/510"
+     },
+     {
+      "t": "BLM Western Oregon RMP page",
+      "u": "https://www.blm.gov/programs/planning-and-nepa/near-you/oregon-washington/rmps-westernoregon"
+     }
+    ]
+   }
+  ],
+  "ORM07": [
+   {
+    "t": "Southwestern Oregon RMP (2016)",
+    "links": [
+     {
+      "t": "Plan documents",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/57902/510"
+     },
+     {
+      "t": "BLM Western Oregon RMP page",
+      "u": "https://www.blm.gov/programs/planning-and-nepa/near-you/oregon-washington/rmps-westernoregon"
+     }
+    ]
+   }
+  ],
+  "ORR05": [
+   {
+    "t": "Southwestern Oregon RMP (2016)",
+    "links": [
+     {
+      "t": "Plan documents",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/57902/510"
+     },
+     {
+      "t": "BLM Western Oregon RMP page",
+      "u": "https://www.blm.gov/programs/planning-and-nepa/near-you/oregon-washington/rmps-westernoregon"
+     }
+    ]
+   }
+  ],
+  "ORR04": [
+   {
+    "t": "Northwestern & Coastal Oregon RMP (2016)",
+    "links": [
+     {
+      "t": "Plan documents",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/57902/510"
+     },
+     {
+      "t": "BLM Western Oregon RMP page",
+      "u": "https://www.blm.gov/programs/planning-and-nepa/near-you/oregon-washington/rmps-westernoregon"
+     }
+    ]
+   }
+  ],
+  "ORC03": [
+   {
+    "t": "Northwestern & Coastal Oregon RMP (2016)",
+    "links": [
+     {
+      "t": "Plan documents",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/57902/510"
+     },
+     {
+      "t": "BLM Western Oregon RMP page",
+      "u": "https://www.blm.gov/programs/planning-and-nepa/near-you/oregon-washington/rmps-westernoregon"
+     }
+    ]
+   }
+  ],
+  "ORC04": [
+   {
+    "t": "Northwestern & Coastal Oregon RMP (2016)",
+    "links": [
+     {
+      "t": "Plan documents",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/57902/510"
+     },
+     {
+      "t": "BLM Western Oregon RMP page",
+      "u": "https://www.blm.gov/programs/planning-and-nepa/near-you/oregon-washington/rmps-westernoregon"
+     }
+    ]
+   }
+  ],
+  "ORN01": [
+   {
+    "t": "Northwestern & Coastal Oregon RMP (2016)",
+    "links": [
+     {
+      "t": "Plan documents",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/57902/510"
+     },
+     {
+      "t": "BLM Western Oregon RMP page",
+      "u": "https://www.blm.gov/programs/planning-and-nepa/near-you/oregon-washington/rmps-westernoregon"
+     }
+    ]
+   }
+  ],
+  "ORN02": [
+   {
+    "t": "Northwestern & Coastal Oregon RMP (2016)",
+    "links": [
+     {
+      "t": "Plan documents",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/57902/510"
+     },
+     {
+      "t": "BLM Western Oregon RMP page",
+      "u": "https://www.blm.gov/programs/planning-and-nepa/near-you/oregon-washington/rmps-westernoregon"
+     }
+    ]
+   }
+  ],
+  "ORN03": [
+   {
+    "t": "Northwestern & Coastal Oregon RMP (2016)",
+    "links": [
+     {
+      "t": "Plan documents",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/57902/510"
+     },
+     {
+      "t": "BLM Western Oregon RMP page",
+      "u": "https://www.blm.gov/programs/planning-and-nepa/near-you/oregon-washington/rmps-westernoregon"
+     }
+    ]
+   }
+  ],
+  "ORN04": [
+   {
+    "t": "Northwestern & Coastal Oregon RMP (2016)",
+    "links": [
+     {
+      "t": "Plan documents",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/57902/510"
+     },
+     {
+      "t": "BLM Western Oregon RMP page",
+      "u": "https://www.blm.gov/programs/planning-and-nepa/near-you/oregon-washington/rmps-westernoregon"
+     }
+    ]
+   }
+  ],
+  "ORN05": [
+   {
+    "t": "Northwestern & Coastal Oregon RMP (2016)",
+    "links": [
+     {
+      "t": "Plan documents",
+      "u": "https://eplanning.blm.gov/eplanning-ui/project/57902/510"
+     },
+     {
+      "t": "BLM Western Oregon RMP page",
+      "u": "https://www.blm.gov/programs/planning-and-nepa/near-you/oregon-washington/rmps-westernoregon"
+     }
+    ]
+   }
+  ]
+ },
+ "offices": {
+  "ORP04": {
+   "n": "Central Oregon Field Office",
+   "d": "Prineville District",
+   "u": "https://www.blm.gov/office/prineville-district-office"
+  },
+  "ORP06": {
+   "n": "Deschutes Field Office",
+   "d": "Prineville District",
+   "u": "https://www.blm.gov/office/prineville-district-office"
+  },
+  "ORL04": {
+   "n": "Klamath Falls Field Office",
+   "d": "Lakeview District",
+   "u": "https://www.blm.gov/office/lakeview-district-office"
+  },
+  "ORL05": {
+   "n": "Lakeview Field Office",
+   "d": "Lakeview District",
+   "u": "https://www.blm.gov/office/lakeview-district-office"
+  },
+  "ORB05": {
+   "n": "Three Rivers Field Office",
+   "d": "Burns District",
+   "u": "https://www.blm.gov/office/burns-district-office"
+  },
+  "ORB06": {
+   "n": "Andrews Field Office",
+   "d": "Burns District",
+   "u": "https://www.blm.gov/office/burns-district-office"
+  },
+  "ORV04": {
+   "n": "Malheur / Jordan Field Offices",
+   "d": "Vale District",
+   "u": "https://www.blm.gov/office/vale-district-office"
+  },
+  "ORV05": {
+   "n": "Baker Field Office",
+   "d": "Vale District",
+   "u": "https://www.blm.gov/office/vale-district-office"
+  },
+  "ORM05": {
+   "n": "Butte Falls Field Office",
+   "d": "Medford District",
+   "u": "https://www.blm.gov/office/medford-district-office"
+  },
+  "ORM06": {
+   "n": "Ashland Field Office",
+   "d": "Medford District",
+   "u": "https://www.blm.gov/office/medford-district-office"
+  },
+  "ORM07": {
+   "n": "Grants Pass Field Office",
+   "d": "Medford District",
+   "u": "https://www.blm.gov/office/medford-district-office"
+  },
+  "ORR04": {
+   "n": "Swiftwater Field Office",
+   "d": "Roseburg District",
+   "u": "https://www.blm.gov/office/roseburg-district-office"
+  },
+  "ORR05": {
+   "n": "South River Field Office",
+   "d": "Roseburg District",
+   "u": "https://www.blm.gov/office/roseburg-district-office"
+  },
+  "ORC03": {
+   "n": "Umpqua Field Office",
+   "d": "Coos Bay District",
+   "u": "https://www.blm.gov/office/coos-bay-district-office"
+  },
+  "ORC04": {
+   "n": "Myrtlewood Field Office",
+   "d": "Coos Bay District",
+   "u": "https://www.blm.gov/office/coos-bay-district-office"
+  },
+  "ORN01": {
+   "n": "Cascades Field Office",
+   "d": "Northwest Oregon District",
+   "u": "https://www.blm.gov/office/northwest-oregon-district-office"
+  },
+  "ORN02": {
+   "n": "Marys Peak Field Office",
+   "d": "Northwest Oregon District",
+   "u": "https://www.blm.gov/office/northwest-oregon-district-office"
+  },
+  "ORN03": {
+   "n": "Siuslaw Field Office",
+   "d": "Northwest Oregon District",
+   "u": "https://www.blm.gov/office/northwest-oregon-district-office"
+  },
+  "ORN04": {
+   "n": "Tillamook Field Office",
+   "d": "Northwest Oregon District",
+   "u": "https://www.blm.gov/office/northwest-oregon-district-office"
+  },
+  "ORN05": {
+   "n": "Upper Willamette Field Office",
+   "d": "Northwest Oregon District",
+   "u": "https://www.blm.gov/office/northwest-oregon-district-office"
+  }
+ },
+ "reasons": {
+  "ACEC": "Area of Critical Environmental Concern",
+  "SRMA": "Special Recreation Management Area",
+  "ERMA": "Extensive Recreation Management Area",
+  "SGHAB": "Sage-grouse habitat",
+  "WSA": "Wilderness Study Area",
+  "BLMOPEN": "Designated open area",
+  "WILDCHAR": "Lands with wilderness characteristics",
+  "WILD": "Wilderness",
+  "RECSITE": "Recreation site",
+  "CMPA": "Steens Mountain CMPA",
+  "BIGGAME": "Big game winter range",
+  "SSFAUNA": "Special status wildlife",
+  "SSFLORA": "Special status plants",
+  "WSR": "Wild & Scenic River",
+  "CULT": "Cultural resources",
+  "RIPARIAN": "Riparian area",
+  "SCENICCORR": "Scenic corridor",
+  "SEEDING": "Range seeding",
+  "OPENPLAY": "Open play area",
+  "ADMNSITE": "Administrative site",
+  "FEDLIST": "Federally listed species",
+  "SOIL": "Soils",
+  "ROW": "Right-of-way",
+  "MANAGEABILITY": "Manageability"
+ },
+ "dsg": {
+  "Open": "Motorized travel allowed, including off route, subject to other rules and posted closures.",
+  "Limited to Existing": "Stay on existing roads and trails. No cross-country travel and no new routes.",
+  "Limited to Designated": "Only routes BLM has designated (signed or mapped) are open to motor vehicles.",
+  "Closed": "No motorized use.",
+  "Unknown": "BLM has not recorded a designation here."
+ },
+ "mapnotes": {
+  "blm-cline-buttes": [
+   "Per the official map: motorized use only on trails inside the Cline Buttes OHV Trail System designated area; motorized use outside it is prohibited.",
+   "Seasonal wildlife closure: all entry prohibited Feb 1 \u2013 Aug 1 in the marked area."
+  ],
+  "blm-millican": [
+   "Per the official map: Millican Plateau open to OHV year round; North Millican open May 1 \u2013 Nov 30; South Millican open Aug 1 \u2013 Nov 30.",
+   "These seasons are not in BLM's route data, so the route colors here do not show them."
+  ],
+  "blm-christmas-valley": [
+   "Per the official map: the sand dunes are open to motorized use. Areas marked RNA / WSA / ACEC on the map carry their own restrictions; check the map legend and signs."
+  ]
+ },
+ "general": [
+  {
+   "t": "BLM Oregon/Washington fire restrictions",
+   "u": "https://www.blm.gov/programs/fire/regional-info/oregon-washington/fire-restrictions"
+  },
+  {
+   "t": "BLM OR/WA georeferenced maps (Avenza)",
+   "u": "https://www.blm.gov/maps/georeferenced-PDFs/oregon-washington"
+  },
+  {
+   "t": "Source data: BLM Oregon OHV designations",
+   "u": "https://services1.arcgis.com/KbxwQRRfWyEYLgp4/arcgis/rest/services/BLM_OR_OHV_Designation_Publication_Polygon_Hub/FeatureServer/0"
+  }
+ ]
+}

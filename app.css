@@ -63,3 +63,13 @@ h3{margin:14px 0 6px;font-size:16px}
 .me{width:20px;height:20px;border-radius:50%;background:var(--blue);border:3px solid #fff;box-shadow:0 0 0 2px #0a63ff55,0 1px 4px #0008}
 @media (max-width:600px){.brand span{display:none}.chip{padding:0 11px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+.blm{margin-top:6px}
+.dsg{display:inline-block;margin:8px 0 2px;padding:4px 12px;border-radius:12px;font-weight:700;font-size:14px;background:#6b6f73;color:#fff}
+.dsg[data-k="Open"]{background:#0d8a35}.dsg[data-k="Limited to Existing"]{background:#0a63ff}.dsg[data-k="Limited to Designated"]{background:#c76d00}.dsg[data-k="Closed"]{background:#b3261e}
+.docs{border-top:1px solid var(--line);margin-top:10px;padding-top:6px}
+.lbl{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:8px 0 2px}
+.plan{margin:4px 0 8px}.plan b{font-size:15px}
+ul.links{margin:4px 0;padding-left:18px;font-size:15px}ul.links li{margin:6px 0}ul.links a{color:var(--blue);font-weight:600}
+.warn{background:#fff4d6;border-left:4px solid #e0a100;padding:6px 10px;border-radius:6px;font-size:14px!important}
+.note{font-size:14px!important;margin:6px 0!important}
