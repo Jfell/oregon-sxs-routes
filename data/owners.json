@@ -1,0 +1,288 @@
+{
+ "assessor": {
+  "Baker": "https://www.bakercounty.org/Assessors/Assessor.html",
+  "Benton": "https://assessment.bentoncountyor.gov/",
+  "Clackamas": "https://www.clackamas.us/at",
+  "Clatsop": "https://www.co.clatsop.or.us/assessment",
+  "Columbia": "https://www.columbiacountyor.gov/",
+  "Coos": "https://www.co.coos.or.us/assessor",
+  "Crook": "https://co.crook.or.us/assessor",
+  "Curry": "https://www.co.curry.or.us/government/county_assessor/index.php",
+  "Deschutes": "https://www.deschutes.org/assessor",
+  "Douglas": "https://douglascounty-oregon.us/",
+  "Gilliam": "https://www.co.gilliam.or.us/government/assessor_s_office/index.php",
+  "Grant": "https://grantcountyoregon.net/151/Assessor-Tax-Collector",
+  "Harney": "https://harneycountyor.gov/tax-assessment/",
+  "Hood River": "https://www.hoodrivercounty.gov/index.asp?Type=B_BASIC&SEC=%7b85FD7A79-1457-4197-A1D8-B088F25C7B12%7d",
+  "Jackson": "http://jacksoncountyor.org/assessor",
+  "Jefferson": "https://www.jeffco.net/assessor",
+  "Josephine": "https://www.josephinecounty.gov/",
+  "Klamath": "https://www.klamathcounty.org/353/Assessor",
+  "Lake": "https://www.lakecountyor.org/government/assessor_tax_collector.php",
+  "Lane": "https://www.lanecounty.org/government/county_departments/assessment___taxation",
+  "Lincoln": "https://www.co.lincoln.or.us/157/Assessors-Office",
+  "Linn": "https://www.oregon.gov/dor/programs/property/pages/county-contact.aspx",
+  "Malheur": "https://www.malheurco.org/assessor/",
+  "Marion": "https://www.co.marion.or.us/AO/",
+  "Morrow": "https://www.co.morrow.or.us/tax",
+  "Multnomah": "https://www.multco.us/assessment-taxation",
+  "Polk": "https://www.polkcountyor.gov/228/Assessor",
+  "Sherman": "https://www.shermancountyor.gov/165/Assessors-Office",
+  "Tillamook": "https://www.co.tillamook.or.us/",
+  "Umatilla": "https://www.co.umatilla.or.us/",
+  "Union": "https://union-county.org/assessor-tax-collector/",
+  "Wallowa": "https://www.co.wallowa.or.us/",
+  "Wasco": "https://www.co.wasco.or.us/departments/assessment_and_taxation/index.php",
+  "Washington": "https://www.washingtoncountyor.gov/at",
+  "Wheeler": "https://www.wheelercountyoregon.com/county-assessor",
+  "Yamhill": "https://www.co.yamhill.or.us/"
+ },
+ "src": {
+  "Baker": {
+   "url": "https://services3.arcgis.com/QNL6ESLaMOiSE2DQ/arcgis/rest/services/OWNERSHIP_BAKER_COUNTY_OREGON_Source_view/FeatureServer/0",
+   "name": [
+    "OWNER"
+   ],
+   "addr": [
+    "ADDLINE_1",
+    "ADDLINE_2",
+    "CITYSTATE",
+    "ZIP"
+   ],
+   "lot": [
+    "MAP",
+    "TAXLT"
+   ],
+   "by": "Baker County Assessor"
+  },
+  "Clatsop": {
+   "url": "https://delta.co.clatsop.or.us/server/rest/services/Taxlots/FeatureServer/1",
+   "name": [
+    "OWNER_LINE",
+    "OWNER_LL_1",
+    "OWNER_LL_2"
+   ],
+   "addr": [
+    "STREET_ADD",
+    "PO_BOX",
+    "CITY",
+    "STATE",
+    "ZIP_CODE"
+   ],
+   "lot": [
+    "TAXLOTKEY"
+   ],
+   "by": "Clatsop County"
+  },
+  "Crook": {
+   "url": "https://gis.crookcountyor.gov/server/rest/services/OpenData/TaxlotandTables/MapServer/0",
+   "lot": [
+    "MapTaxlot"
+   ],
+   "join": {
+    "url": "https://gis.crookcountyor.gov/server/rest/services/OpenData/TaxlotandTables/MapServer/5",
+    "key": "MAPTAXLOT",
+    "from": "MapTaxlot"
+   },
+   "name": [
+    "OWNER"
+   ],
+   "addr": [
+    "M_ADDRESS",
+    "M_CITY",
+    "M_STATE",
+    "M_ZIP"
+   ],
+   "by": "Crook County"
+  },
+  "Deschutes": {
+   "url": "https://maps.deschutes.org/arcgis/rest/services/Dial2_Taxlots/MapServer/0",
+   "name": [
+    "dbo_GIS_MAILING.OWNER",
+    "dbo_GIS_MAILING.IN_CARE_OF"
+   ],
+   "addr": [
+    "dbo_GIS_MAILING.M_ADDRESS",
+    "dbo_GIS_MAILING.M_CITYSTZIP"
+   ],
+   "lot": [
+    "dbo_GIS_MAILING.MAP_TAXLOT"
+   ],
+   "by": "Deschutes County (DIAL)"
+  },
+  "Gilliam": {
+   "url": "https://services3.arcgis.com/e3KSI9Py4B7m3xu6/arcgis/rest/services/Gilliam01_TL/FeatureServer/6",
+   "name": [
+    "OWNERSHIP",
+    "IN_CARE_OF"
+   ],
+   "addr": [
+    "M_ADDRESS",
+    "M_CITY",
+    "M_STATE",
+    "M_ZIP"
+   ],
+   "lot": [
+    "MapTaxlot"
+   ],
+   "by": "county taxlot data (Harney County GIS)"
+  },
+  "Jackson": {
+   "url": "https://spatial.jacksoncountyor.gov/arcgis/rest/services/OpenData/ReferenceData/MapServer/3",
+   "name": [
+    "FEEOWNER",
+    "CONTRACT",
+    "INCAREOF"
+   ],
+   "addr": [
+    "ADDRESS1",
+    "ADDRESS2",
+    "CITY",
+    "STATE",
+    "ZIPCODE"
+   ],
+   "lot": [
+    "MAPLOT"
+   ],
+   "by": "Jackson County"
+  },
+  "Lake": {
+   "url": "https://services3.arcgis.com/e3KSI9Py4B7m3xu6/arcgis/rest/services/Lake01_TL_Addresspoints/FeatureServer/1",
+   "name": [
+    "OwnerLine1",
+    "OwnerLine2",
+    "OwnerLine3"
+   ],
+   "addr": [
+    "MailAdd1",
+    "MailAdd2",
+    "MailCity",
+    "MailState",
+    "MailZip"
+   ],
+   "lot": [
+    "MapTaxlot"
+   ],
+   "by": "county taxlot data (Harney County GIS)"
+  },
+  "Lane": {
+   "url": "https://lcmaps.lanecounty.org/arcgis/rest/services/PlanMaps/AddressParcel/MapServer/1",
+   "name": [
+    "OWNNAME"
+   ],
+   "addr": [
+    "ADDR1",
+    "ADDR2",
+    "ADDR3",
+    "OWNERCITY",
+    "OWNERPRVST",
+    "OWNERZIP"
+   ],
+   "lot": [
+    "MAPTAXLOT"
+   ],
+   "by": "Lane County"
+  },
+  "Malheur": {
+   "url": "https://services3.arcgis.com/e3KSI9Py4B7m3xu6/arcgis/rest/services/Malheur01TL/FeatureServer/0",
+   "name": [
+    "OWNER",
+    "BUYER"
+   ],
+   "addr": [
+    "ADDRESS1",
+    "ADDRESS2",
+    "CITYSTATE",
+    "ZIP"
+   ],
+   "lot": [
+    "MapTaxlot"
+   ],
+   "by": "county taxlot data (Harney County GIS)"
+  },
+  "Marion": {
+   "url": "https://services1.arcgis.com/sYGZnQPdJ0azuLyn/arcgis/rest/services/CDES_Marion/FeatureServer/2",
+   "lot": [
+    "MapTaxlot"
+   ],
+   "join": {
+    "url": "https://services1.arcgis.com/sYGZnQPdJ0azuLyn/arcgis/rest/services/CDES_Marion/FeatureServer/3",
+    "key": "MAPTAXLOT",
+    "from": "MapTaxlot"
+   },
+   "name": [
+    "OWNERLINE1",
+    "OWNERLINE2",
+    "OWNERLINE3"
+   ],
+   "addr": [
+    "MAILADD1",
+    "MAILADD2",
+    "OWNERCSZ"
+   ],
+   "by": "Marion County"
+  },
+  "Union": {
+   "url": "https://services8.arcgis.com/2u6YTNFrXNL3rusb/arcgis/rest/services/UC_Accounts/FeatureServer/0",
+   "name": [
+    "OWNER",
+    "CARE_OF"
+   ],
+   "addr": [
+    "MAIL_ADDRE",
+    "MAIL_CITY",
+    "MAIL_STATE",
+    "MAIL_ZIP"
+   ],
+   "lot": [
+    "MapTaxLot"
+   ],
+   "by": "Union County"
+  },
+  "Wheeler": {
+   "url": "https://services3.arcgis.com/e3KSI9Py4B7m3xu6/arcgis/rest/services/Wheeler01_TL/FeatureServer/0",
+   "name": [
+    "OWNER",
+    "IN_CARE_OF"
+   ],
+   "addr": [
+    "M_ADDRESS",
+    "M_CITY",
+    "M_STATE",
+    "M_Zip"
+   ],
+   "lot": [
+    "MAPTAXLOT"
+   ],
+   "by": "county taxlot data (Harney County GIS)"
+  }
+ },
+ "owrd": {
+  "url": "https://gis.wrd.state.or.us/server/rest/services/tax/Tax_Lots_Public_Query_WGS84/MapServer/2",
+  "addr": [
+   "owner_address",
+   "owner_citystatezip"
+  ],
+  "lot": [
+   "maptaxlot"
+  ],
+  "acres": "taxlot_acre",
+  "counties": [
+   "Baker",
+   "Benton",
+   "Clackamas",
+   "Curry",
+   "Grant",
+   "Harney",
+   "Jackson",
+   "Jefferson",
+   "Klamath",
+   "Lake",
+   "Lincoln",
+   "Tillamook",
+   "Wheeler"
+  ],
+  "by": "Oregon Water Resources Dept. statewide taxlots"
+ },
+ "ormap": "https://ormap.net/"
+}

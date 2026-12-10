@@ -379,6 +379,52 @@ async function showAreaCard(ll){
   await renderSpot(ll, box, {county:true, land:true});
 }
 
+/* ---------- landowner lookup from county assessor records (needs internet) ---------- */
+let OWNERS=null;
+async function ownersCfg(){ if(!OWNERS) OWNERS=await fetch('data/owners.json').then(r=>r.json()); return OWNERS; }
+async function agsQuery(url, params, ms=9000){
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),ms);
+  try{ const body=new URLSearchParams(Object.assign({f:'json',returnGeometry:'false',outFields:'*'},params));
+    const r=await fetch(url+'/query',{method:'POST',body,signal:ctl.signal}); const j=await r.json(); if(j.error) throw new Error(j.error.message); return j.features||[]; }
+  finally{ clearTimeout(t); }
+}
+const pick=(a,fs)=>fs.map(f=>a[f]).filter(v=>v!=null && String(v).trim() && String(v).trim()!=='0').map(v=>String(v).replace(/\s+/g,' ').trim());
+window.lookupOwner=lookupOwner;
+async function lookupOwner(county, lon, lat){
+  const C=await ownersCfg(), src=C.src[county], pt={geometry:`${lon},${lat}`,geometryType:'esriGeometryPoint',inSR:'4326',spatialRel:'esriSpatialRelIntersects'};
+  const out={county, assessor:C.assessor[county]};
+  if(src){
+    const f=(await agsQuery(src.url,pt))[0];
+    if(f){ let a=f.attributes; out.lot=pick(a,src.lot).join(' ');
+      if(src.join){ const v=a[src.join.from]; const g=v?(await agsQuery(src.join.url,{where:`${src.join.key}='${String(v).replace(/'/g,"''")}'`}))[0]:null; a=g?g.attributes:{}; }
+      out.name=[...new Set(pick(a,src.name))]; out.addr=pick(a,src.addr).join(', '); out.by=src.by; return out; }
+  }
+  if(C.owrd.counties.includes(county)){
+    const f=(await agsQuery(C.owrd.url,pt))[0];
+    if(f){ const a=f.attributes; out.lot=pick(a,C.owrd.lot).join(' '); out.addr=pick(a,C.owrd.addr).join(', ').replace(/^,\s*|,\s*$/g,''); out.acres=a[C.owrd.acres]; out.by=C.owrd.by; out.noName=true; return out; }
+  }
+  out.none=true; return out;
+}
+function ownerBlock(county, lon, lat){
+  const d=el('div','docs'); d.appendChild(el('div','lbl','Landowner (county tax records)'));
+  const b=el('button','btn ghost','Look up landowner'); const res=el('div');
+  b.onclick=async()=>{ b.disabled=true; b.textContent='Looking up…'; res.innerHTML='';
+    if(!navigator.onLine){ res.appendChild(el('p','warn','Needs an internet connection.')); b.disabled=false; b.textContent='Look up landowner'; return; }
+    try{ const o=await lookupOwner(county,lon,lat); b.remove();
+      if(o.name&&o.name.length){ res.appendChild(el('b',null,o.name.join(' / '))); }
+      else if(o.noName) res.appendChild(el('p','small',`${county} County doesn't publish owner names online; the mailing address and taxlot are below, and the assessor can tell you the owner.`));
+      if(o.addr) res.appendChild(el('p',null,'Mailing address: '+o.addr));
+      if(o.lot) res.appendChild(el('p','small',`Taxlot ${o.lot}${o.acres?` · ${Math.round(o.acres)} acres`:''}`));
+      if(o.none) res.appendChild(el('p','small',`${county} County doesn't publish parcel owners in a form the app can read. The assessor's office can look it up by location.`));
+      if(o.by) res.appendChild(el('div','small','Source: '+o.by+'. Public assessment record; may lag recent sales.'));
+      const L=[{t:`${county} County Assessor`,u:o.assessor},{t:'ORMAP – statewide taxlot maps',u:'https://ormap.net/'}];
+      res.appendChild(linkList(L));
+      res.appendChild(el('p','small','Tax records list a mailing address, not a phone number. A letter, or a call to the assessor or a local OHV club, is the usual way to ask for permission.'));
+    }catch(e){ b.disabled=false; b.textContent='Try again'; res.appendChild(el('p','warn',`Couldn't reach the ${county} County records right now.`)); res.appendChild(linkList([{t:`${county} County Assessor`,u:(OWNERS&&OWNERS.assessor[county])||'https://www.oregon.gov/dor/programs/property/pages/county-contact.aspx'}])); }
+  };
+  d.append(b,res); return d;
+}
+
 /* ---------- spot rules: closures, land, county, fire ---------- */
 const IDX=[];
 function bbOf(f){ let a=180,b=90,c=-180,e=-90; for(const [x,y] of f.geometry.coordinates[0]){ if(x<a)a=x; if(y<b)b=y; if(x>c)c=x; if(y>e)e=y; } return [a,b,c,e]; }
@@ -416,6 +462,8 @@ async function renderSpot(ll, box, o){
         d.appendChild(el('b',null,RULES.land[own.k]+(own.m?` (${own.m})`:''))); d.appendChild(el('p',null,RULES.landnote[own.k])); wrap.appendChild(d); }
     }catch(e){}
   }
+  // landowner lookup (online, on request)
+  if(county) wrap.appendChild(ownerBlock(county.n, lon, lat));
   // county
   if(county && (o.county || RULES.counties[county.n])){
     const c=RULES.counties[county.n], d=el('div','docs'); d.appendChild(el('div','lbl',`${county.n} County roads`));

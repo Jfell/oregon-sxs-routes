@@ -15,3 +15,9 @@ Tap a BLM route (or, with “BLM areas” on, any spot) to see the BLM OHV desig
 - County roads open to ATVs by ordinance (Lake, Grant, Baker, Union) are drawn in teal. Sources: OPRD Oregon ATV Guide 2026–27, county codes/ordinances (see data/rules.json).
 - Layers: BLM OHV areas, land ownership (ODF land management layer), ODFW TMAs.
 - Extra georeferenced official maps: 13 ODFW TMA/winter-range maps, Tillamook State Forest OHV, Nicolai Mountain OHV.
+
+## Landowner lookup
+On any card, "Look up landowner" (needs internet) queries the county's published taxlot/owner records for the tapped spot:
+owner name + mailing address from county services (Baker, Clatsop, Crook, Deschutes, Gilliam, Jackson, Lake, Lane, Malheur, Marion, Union, Wheeler);
+mailing address + taxlot from OWRD's statewide taxlot service (Benton, Clackamas, Curry, Grant, Harney, Jefferson, Klamath, Lincoln, Tillamook);
+every county links to its assessor (Oregon DOR list). Config: data/owners.json.
