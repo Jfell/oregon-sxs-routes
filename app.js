@@ -473,5 +473,10 @@ function trackInfo(){
 }
 $('#tClear').onclick=()=>{ track=[]; store.set('track',track); const s=map.getSource('track'); if(s) s.setData(trackGeo()); trackInfo(); };
 
-if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator){
+  const hadCtrl=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>reg.update()).catch(()=>{});
+  // when a new version takes over, reload once so the new code is running
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(hadCtrl && !window.__reloaded){ window.__reloaded=true; location.reload(); } });
+}
 }
