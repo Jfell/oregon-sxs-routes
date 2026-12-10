@@ -73,3 +73,9 @@ h3{margin:14px 0 6px;font-size:16px}
 ul.links{margin:4px 0;padding-left:18px;font-size:15px}ul.links li{margin:6px 0}ul.links a{color:var(--blue);font-weight:600}
 .warn{background:#fff4d6;border-left:4px solid #e0a100;padding:6px 10px;border-radius:6px;font-size:14px!important}
 .note{font-size:14px!important;margin:6px 0!important}
+
+#layers{position:fixed;top:calc(var(--st) + 64px);right:10px;z-index:6;background:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 6px 24px #0006;max-width:320px}
+#layers label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:15px;font-weight:600;flex-wrap:wrap}
+#layers label input{width:22px;height:22px;margin:0}
+#layers small{display:block;width:100%;padding-left:32px;font-weight:400;color:var(--mute);font-size:12px;margin-top:-4px}
+.spot .btn{margin:4px 6px 4px 0}

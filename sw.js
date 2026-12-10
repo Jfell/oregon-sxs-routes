@@ -1,5 +1,5 @@
-const SHELL='shell-v2';
-const FILES=['./','index.html','app.css','app.js','manifest.json','icon-192.png','icon-512.png','lib/maplibre-gl.js','lib/maplibre-gl.css','lib/pdf.min.js','lib/pdf.worker.min.js','data/routes.geojson','data/blm_areas.geojson','data/sheets.json','data/blm_maps.json','data/blm_docs.json','data/blm_units.geojson'];
+const SHELL='shell-v3';
+const FILES=['./','index.html','app.css','app.js','manifest.json','icon-192.png','icon-512.png','lib/maplibre-gl.js','lib/maplibre-gl.css','lib/pdf.min.js','lib/pdf.worker.min.js','data/routes.geojson','data/blm_areas.geojson','data/sheets.json','data/blm_maps.json','data/blm_docs.json','data/blm_units.geojson','data/areas.geojson','data/county_roads.geojson','data/extra_maps.json','data/rules.json'];
 self.addEventListener('install',e=>{ e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())); });
 self.addEventListener('activate',e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('shell-')&&k!==SHELL).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
 self.addEventListener('fetch',e=>{

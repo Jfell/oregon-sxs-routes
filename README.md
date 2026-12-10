@@ -9,3 +9,9 @@ tap-to-drill-down: route → color-coded MVUM sheet at that spot → unmodified 
 
 ## BLM documents layer
 Tap a BLM route (or, with “BLM areas” on, any spot) to see the BLM OHV designation there, the plan that set it, the field office's base plan, district alerts/closure orders and fire restrictions. Georeferenced official BLM area maps (Cline Buttes, Millican Valley, Christmas Valley Sand Dunes) open with the tapped spot pinned. Designation polygons: BLM Oregon OHV Designation Publication (statewide).
+
+## Spot check, county roads, closures, fire, land ownership
+- Tap anywhere for a spot check: ODFW travel management / winter range closures (with whether they're in effect today), land ownership, county road rules, and fire-restriction / closure-order links for the managing agencies.
+- County roads open to ATVs by ordinance (Lake, Grant, Baker, Union) are drawn in teal. Sources: OPRD Oregon ATV Guide 2026–27, county codes/ordinances (see data/rules.json).
+- Layers: BLM OHV areas, land ownership (ODF land management layer), ODFW TMAs.
+- Extra georeferenced official maps: 13 ODFW TMA/winter-range maps, Tillamook State Forest OHV, Nicolai Mountain OHV.

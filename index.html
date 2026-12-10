@@ -19,11 +19,11 @@
 <div id="map"></div>
 
 <header id="bar">
-  <div class="brand">SxS Routes <span>Region 1 · Central Oregon</span></div>
+  <div class="brand">SxS Routes <span>Central Oregon + county roads &amp; rules statewide</span></div>
   <div class="tools">
     <button id="btnToday" class="chip on" aria-pressed="true" title="Grey out seasonal routes closed today">Open today</button>
     <button id="btnBase" class="chip" title="Switch base map">Imagery</button>
-    <button id="btnBlm" class="chip" aria-pressed="false" title="BLM open / designated / closed areas">BLM areas</button>
+    <button id="btnBlm" class="chip" title="Map layers">Layers</button>
     <button id="btnMenu" class="chip" title="Offline, track, legend">☰</button>
   </div>
 </header>
@@ -33,6 +33,12 @@
   <button id="btnLocate" class="fab" title="Show my location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" fill="none" stroke-width="2"/></svg></button>
 </div>
 
+<div id="layers" class="hidden">
+  <label><input type="checkbox" id="lBlm"> BLM OHV areas <small>open / designated / closed</small></label>
+  <label><input type="checkbox" id="lOwn"> Land ownership <small>private, timber co., tribal, state</small></label>
+  <label><input type="checkbox" id="lTma"> Hunting &amp; winter closures <small>ODFW TMAs – solid purple = in effect today</small></label>
+  <p class="small">Tap anywhere on the map for a spot check: who manages it, county road rules, closures and fire restrictions.</p>
+</div>
 <div id="status" class="hidden"></div>
 
 <section id="card" class="hidden" aria-live="polite">
@@ -67,6 +73,7 @@
     <li><i style="--c:#8b8f94"></i>Seasonal – closed today (or dates not recorded)</li>
     <li><i style="--c:#e0201b"></i>NO SxS – highway-legal vehicles only (gravel)</li>
     <li><i style="--c:#9b1dff"></i>Trail open over 50 in – confirm on MVUM</li>
+    <li><i style="--c:#00a3a3"></i>County road open to ATVs by county ordinance (Lake, Grant, Baker, Union)</li>
     <li><i class="solid" style="--c:#111"></i>Your recorded track</li>
   </ul>
   <h3>BLM areas</h3>
@@ -76,11 +83,18 @@
     <li><i class="solid" style="--c:#e0201b"></i>Closed to motor vehicles</li>
     <li><i class="solid" style="--c:#ccc"></i>Unshaded BLM: usually limited to existing roads and trails</li>
   </ul>
-  <p class="small">With “BLM areas” on, tap anywhere to see the designation, the plan that set it, and the official documents.</p>
+  <h3>Land ownership</h3>
+  <ul class="legend">
+    <li><i class="solid" style="--c:#ff3b30"></i>Private</li>
+    <li><i class="solid" style="--c:#ff9f0a"></i>Private industrial forest (timber company)</li>
+    <li><i class="solid" style="--c:#a05a2c"></i>Tribal</li>
+    <li><i class="solid" style="--c:#34c759"></i>State (forests, parks, wildlife areas, state lands)</li>
+  </ul>
+  <p class="small">Ownership: Oregon Dept. of Forestry land management layer; parcels under about 5 acres are not shown. Tap anywhere for a spot check.</p>
   <h3>Offline</h3>
   <p class="small" id="oStore">Checking storage…</p>
   <div class="actions">
-    <button id="oPdfs" class="btn">Save all official maps (<span id="oPdfMb"></span> MB)</button>
+    <button id="oPdfs" class="btn">Save all official maps &amp; data (<span id="oPdfMb"></span> MB)</button>
     <button id="oTiles" class="btn">Save map tiles for this view</button>
   </div>
   <p class="small" id="oMsg"></p>

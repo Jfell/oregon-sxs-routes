@@ -1,0 +1,344 @@
+{
+ "counties": {
+  "Grant": {
+   "s": "all",
+   "t": "County ordinance (2012) opens all Grant County roads, including two-lane gravel, to Class I, II and IV ATVs.",
+   "links": [
+    {
+     "t": "Oregon ATV Guide 2026\u201327 (county roads, p. 36)",
+     "u": "https://www.oregon.gov/oprd/ATV/Documents/ATV-Guide-2026_2027_web.pdf"
+    }
+   ]
+  },
+  "Lake": {
+   "s": "most",
+   "t": "Lake County Code ch. 10.05 (Ord. 104, 2014) opens most county roads to ATVs. A few high-traffic roads are closed (LCC 10.05.230) and an ATV operator permit is required (10.05.060). Obey road signs.",
+   "links": [
+    {
+     "t": "Lake County Code ch. 10.05 \u2013 ATVs",
+     "u": "https://lake.county.codes/LCC/10.05"
+    },
+    {
+     "t": "Oregon ATV Guide 2026\u201327 (p. 36)",
+     "u": "https://www.oregon.gov/oprd/ATV/Documents/ATV-Guide-2026_2027_web.pdf"
+    }
+   ],
+   "warn": "Lake County's list of closed roads is not in this app yet \u2013 those roads are still drawn as open. Check signs."
+  },
+  "Baker": {
+   "s": "most",
+   "t": "Most Baker County roads are open to ATVs except Hughes Ln, Cedar St, Pocahontas Rd, W Campbell Loop, Wingville Ln, Chandler Ln and Anthony Lakes Hwy (left off this map).",
+   "links": [
+    {
+     "t": "OPRD: Places to ride \u2013 county roads",
+     "u": "https://www.oregon.gov/oprd/atv/pages/atv-places-to-ride.aspx"
+    }
+   ]
+  },
+  "Union": {
+   "s": "all",
+   "t": "Union County Ordinance 2019-01 opens county roadways to Class I\u2013IV ATVs; US 30 and OR 82, 203, 204, 237, 244 are excluded except for crossing.",
+   "links": [
+    {
+     "t": "Union County Ordinance 2019-01 (PDF)",
+     "u": "https://unioncountyor.gov/wp-content/uploads/2019/06/Ordinance-2019-01-ATV-Ordinance.pdf"
+    }
+   ]
+  },
+  "Umatilla": {
+   "s": "some",
+   "t": "Umatilla County Ordinance 2025-08 opens designated county roads east of OR 11 and US 395 and south of OR 74. Roads are signed; it is the rider's job to know which are open. Not drawn in this app.",
+   "links": [
+    {
+     "t": "Umatilla County Ordinance 2025-08 (PDF)",
+     "u": "https://www.umatillacounty.net/fileadmin/user_upload/BCC/Agendas/Item1112525.pdf"
+    }
+   ]
+  },
+  "Klamath": {
+   "s": "one",
+   "t": "Klamath County has one county road open to ATVs as a connector. Everything else follows the state rule.",
+   "links": [
+    {
+     "t": "Oregon ATV Guide 2026\u201327 (p. 36)",
+     "u": "https://www.oregon.gov/oprd/ATV/Documents/ATV-Guide-2026_2027_web.pdf"
+    }
+   ]
+  },
+  "Douglas": {
+   "s": "one",
+   "t": "Douglas County has one county road open to ATVs as a connector (dunes access). Everything else follows the state rule.",
+   "links": [
+    {
+     "t": "Oregon ATV Guide 2026\u201327 (p. 36)",
+     "u": "https://www.oregon.gov/oprd/ATV/Documents/ATV-Guide-2026_2027_web.pdf"
+    }
+   ]
+  },
+  "Crook": {
+   "s": "none",
+   "t": "Crook County Code ch. 10.16 (Ord. 356, 2025) prohibits off-highway vehicles on county roads, except licensed commercial operators and agricultural use.",
+   "links": [
+    {
+     "t": "Crook County Code (ch. 10.16)",
+     "u": "https://ecode360.com/CR4713"
+    }
+   ]
+  }
+ },
+ "req": "On county roads open to ATVs: driver license and age 16+, liability insurance, ATV Safety Education Card, rear-facing mirror, seat belt for every rider, helmets under 18. Youth may not ride paved county roads. State highways stay closed; cross only at an intersection or more than 100 ft from one.",
+ "default": "No county ATV ordinance. State rule: paved roads and two-lane gravel roads are closed to non-street-legal ATVs unless posted open; gravel roads 1.5 lanes wide or narrower are generally open. On Forest Service land only what the MVUM shows is open.",
+ "cities": "Cities with their own ATV street ordinances include Lakeview, John Day, Prairie City, Sumpter, Lakeside, Detroit and Burns. State highways through town stay closed.",
+ "forests": {
+  "Deschutes National Forest": "deschutes",
+  "Ochoco National Forest": "ochoco",
+  "Fremont-Winema National Forest": "fremont-winema",
+  "Malheur National Forest": "malheur",
+  "Umatilla National Forest": "umatilla",
+  "Wallowa-Whitman National Forest": "wallowa-whitman",
+  "Mt. Hood National Forest": "mthood",
+  "Willamette National Forest": "willamette",
+  "Siuslaw National Forest": "siuslaw",
+  "Umpqua National Forest": "umpqua",
+  "Rogue River-Siskiyou National Forests": "rogue-siskiyou"
+ },
+ "odf": {
+  "Central Oregon": "CO",
+  "Klamath-Lake": "KL",
+  "Walker Range FPA": "WR",
+  "Northeast Oregon": "NE",
+  "West Oregon": "WO",
+  "Tillamook": "NW",
+  "Astoria": "NW",
+  "Forest Grove": "NW",
+  "Douglas FPA": "DG",
+  "Coos FPA": "CS",
+  "South Cascade": "SC",
+  "North Cascade": "NC",
+  "Southwest Oregon": "SW",
+  "Western Lane": "WL"
+ },
+ "tma": {
+  "10A": {
+   "h": "3 days before archery season through the close of bull elk seasons. No ATV use on private and designated state lands."
+  },
+  "14A": {
+   "h": "3 days before buck deer season through the close of bull elk seasons."
+  },
+  "17C": {
+   "r": [
+    [
+     101,
+     1231
+    ]
+   ],
+   "t": "Year round. No ATV use. Walk-in only at fire level 3; closed at level 4."
+  },
+  "19E": {
+   "h": "Buck deer season through general elk season. No OHV use."
+  },
+  "30A": {
+   "h": "3 days before West Cascade elk season through its close. All OHV use prohibited on the north High Cascades RD then."
+  },
+  "30B": {
+   "r": [
+    [
+     1015,
+     430
+    ]
+   ],
+   "t": "Oct 15 \u2013 Apr 30. Off-road travel prohibited at all times."
+  },
+  "31B": {
+   "p": 1,
+   "t": "Permanent: gated, posted or barricaded roads on Green Diamond lands are closed."
+  },
+  "33A": {
+   "r": [
+    [
+     1101,
+     630
+    ]
+   ]
+  },
+  "35A": {
+   "h": "3 days before controlled buck deer season through its close."
+  },
+  "35B": {
+   "p": 1
+  },
+  "35C": {
+   "p": 1
+  },
+  "37A": {
+   "r": [
+    [
+     820,
+     1120
+    ]
+   ],
+   "t": "Aug 20 \u2013 Nov 20: only roads marked open on the TMA map."
+  },
+  "37B": {
+   "p": 1
+  },
+  "46A": {
+   "h": "3 days before archery deer/elk through controlled buck deer season, and Rocky Mtn bull elk 1st\u20132nd seasons."
+  },
+  "47A": {
+   "h": "Same as 46A."
+  },
+  "51A": {
+   "h": "3 days before controlled buck deer season through the last elk season."
+  },
+  "51B": {
+   "h": "Buck deer through last elk season, and May 1 \u2013 Jun 30.",
+   "r": [
+    [
+     501,
+     630
+    ]
+   ]
+  },
+  "52A": {
+   "h": "3 days before deer/elk archery through Rocky Mtn bull elk 2nd season."
+  },
+  "52B": {
+   "h": "Rocky Mtn bull elk 1st\u20132nd seasons."
+  },
+  "52C": {
+   "h": "3 days before deer/elk archery through Rocky Mtn bull elk 2nd season."
+  },
+  "52D": {
+   "p": 1
+  },
+  "52E": {
+   "p": 1
+  },
+  "53A": {
+   "r": [
+    [
+     430,
+     1201
+    ]
+   ]
+  },
+  "57A": {
+   "p": 1
+  },
+  "58ABC": {
+   "h": "Chesnimnus bull elk seasons; Cemetery Ridge Rd closed permanently."
+  },
+  "61A": {
+   "h": "Rocky Mtn bull elk 1st\u20132nd seasons."
+  },
+  "62A": {
+   "p": 1
+  },
+  "62B": {
+   "h": "Archery through elk seasons, and May 1 \u2013 Jul 1.",
+   "r": [
+    [
+     501,
+     701
+    ]
+   ]
+  },
+  "62C": {
+   "h": "Buck deer through elk seasons, and May 1 \u2013 Jul 1.",
+   "r": [
+    [
+     501,
+     701
+    ]
+   ]
+  },
+  "63A": {
+   "p": 1
+  },
+  "63B": {
+   "r": [
+    [
+     1201,
+     415
+    ]
+   ]
+  },
+  "66A": {
+   "h": "3 days before controlled buck deer season through its close, and 3 days before Rocky Mtn bull elk 1st season through the 2nd season."
+  },
+  "66B": {
+   "h": "3 days before controlled buck deer season through its close, and 3 days before Rocky Mtn bull elk 1st season through the 2nd season."
+  },
+  "72A": {
+   "h": "3 days before controlled buck deer season through its close, and 3 days before Rocky Mtn bull elk 1st season through the 2nd season."
+  },
+  "72B": {
+   "h": "3 days before controlled buck deer season through its close, and 3 days before Rocky Mtn bull elk 1st season through the 2nd season."
+  },
+  "77A": {
+   "h": "3 days before controlled buck deer season through its close."
+  },
+  "Tumalo Winter Range Closure": {
+   "r": [
+    [
+     1201,
+     331
+    ]
+   ],
+   "t": "Dec 1 \u2013 Mar 31: only roads shown green on the map are open."
+  },
+  "Metolius Winter Range Closure": {
+   "r": [
+    [
+     1201,
+     331
+    ]
+   ],
+   "t": "Dec 1 \u2013 Mar 31: roads not shown green are closed to motor vehicles."
+  },
+  "Cabin Lake/Silver Lake Winter Range Closure": {
+   "r": [
+    [
+     1201,
+     331
+    ]
+   ],
+   "t": "Dec 1 \u2013 Mar 31: closed to unauthorized motor vehicles except open roads."
+  },
+  "Prineville Reservoir WIldlife Management Area": {
+   "r": [
+    [
+     1115,
+     415
+    ]
+   ],
+   "t": "Interior gates closed Nov 15 \u2013 Apr 15 (east gate Dec 1 \u2013 Apr 15)."
+  }
+ },
+ "fire": {
+  "note": "Fire restrictions can ban off-road driving. In May 2026, Central Oregon restrictions banned off-road driving on the Deschutes, Ochoco and Prineville BLM. During an ODF regulated closure, motor vehicles including ATVs are allowed only on improved roads.",
+  "pfr": "https://gisapps.odf.oregon.gov/firerestrictions/PFR.html",
+  "odfpage": "https://www.oregon.gov/odf/fire/pages/restrictions.aspx",
+  "co": "https://www.centraloregonfire.org/",
+  "blm": "https://www.blm.gov/programs/fire/regional-info/oregon-washington/fire-restrictions",
+  "ofic": "https://ofic.com/private-forestland-closures/"
+ },
+ "land": {
+  "v": "Private land",
+  "i": "Private industrial forest",
+  "t": "Tribal land",
+  "s": "State land",
+  "l": "Local government land"
+ },
+ "landnote": {
+  "v": "Riding on private land needs the owner's permission, even on an open-looking road.",
+  "i": "Timber company land: access is by the company's rules and closures (often gated in fire season).",
+  "t": "Tribal land: tribal rules apply; most is closed to the public.",
+  "s": "State land: rules depend on the agency (state forests: gravel roads open unless posted closed; trails only where designated).",
+  "l": "Local government land: local rules apply."
+ },
+ "tmaMaps": "https://myodfw.com/hunting-maps",
+ "tmaRegs": "https://www.eregulations.com/oregon/hunting/cooperative-travel-management-areas",
+ "oprd": "https://www.oregon.gov/oprd/atv/pages/atv-places-to-ride.aspx"
+}

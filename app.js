@@ -5,12 +5,12 @@ const TILE = {
   img: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',
   topo: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}'
 };
-const COLOR = {ride:'#0a63ff', open:'#ff8a00', closed:'#8b8f94', nosxs:'#e0201b', wide:'#9b1dff', special:'#ff00c8'};
+const COLOR = {county:'#00a3a3', ride:'#0a63ff', open:'#ff8a00', closed:'#8b8f94', nosxs:'#e0201b', wide:'#9b1dff', special:'#ff00c8'};
 const KIND = {
   ride:['Rideable yearlong','#0a63ff'], seasonal:['Seasonal','#d97700'], nosxs:['NO SxS – highway-legal only','#e0201b'],
-  wide:['Trail over 50 in – check MVUM','#9b1dff'], special:['Special designation – check MVUM','#c0009a']
+  wide:['Trail over 50 in – check MVUM','#9b1dff'], county:['County road – ATV-open by ordinance','#00a3a3'], special:['Special designation – check MVUM','#c0009a']
 };
-let todayOn = true, sheets = [], routes = null, base = 'img', BLM = null;
+let todayOn = true, sheets = [], routes = null, base = 'img', BLM = null, RULES = null, AREAS = null;
 const store = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
@@ -42,13 +42,23 @@ map.addControl(new maplibregl.ScaleControl({unit:'imperial'}), 'bottom-left');
 map.on('moveend', ()=>store.set('view',{c:map.getCenter().toArray(), z:map.getZoom()}));
 
 function lineColor(){
-  return ['match',['get', todayOn ? 'st' : 'st0'], 'ride',COLOR.ride,'open',COLOR.open,'closed',COLOR.closed,'nosxs',COLOR.nosxs,'wide',COLOR.wide,COLOR.special];
+  return ['match',['get', todayOn ? 'st' : 'st0'], 'ride',COLOR.ride,'open',COLOR.open,'closed',COLOR.closed,'nosxs',COLOR.nosxs,'wide',COLOR.wide,'county',COLOR.county,COLOR.special];
 }
 map.on('load', async ()=>{
   toast('Loading routes…', 0);
   const J=u=>fetch(u).then(x=>x.json());
-  const [r, a, s, bm, bd] = await Promise.all([J('data/routes.geojson'), J('data/blm_areas.geojson'), J('data/sheets.json'), J('data/blm_maps.json'), J('data/blm_docs.json')]);
-  sheets = s.concat(bm); routes = r; BLM = bd;
+  const [r, a, s, bm, bd, cr, em, ru, ar] = await Promise.all([J('data/routes.geojson'), J('data/blm_areas.geojson'), J('data/sheets.json'), J('data/blm_maps.json'), J('data/blm_docs.json'),
+    J('data/county_roads.geojson'), J('data/extra_maps.json'), J('data/rules.json'), J('data/areas.geojson')]);
+  sheets = s.concat(bm, em); BLM = bd; RULES = ru; AREAS = ar; indexPolys(ar);
+  for(const f of cr.features){ f.properties.s='CO'; f.properties.d=`${f.properties.co} County road open to ATVs by county ordinance.`; }
+  r.features = cr.features.concat(r.features); routes = r;
+  ar.features.forEach(f=>{ if(f.properties.t==='tma') f.properties.on = tmaToday(f.properties)==='active' ? 1 : 0; });
+  map.addSource('zones',{type:'geojson',data:{type:'FeatureCollection',features:ar.features.filter(f=>f.properties.t==='tma')}});
+  map.addLayer({id:'tma',type:'fill',source:'zones',layout:{visibility:'none'},paint:{'fill-color':'#7b1fa2','fill-opacity':['case',['==',['get','on'],1],0.28,0.04]}});
+  map.addLayer({id:'tma-edge',type:'line',source:'zones',layout:{visibility:'none'},paint:{'line-color':'#6a1b9a','line-width':['case',['==',['get','on'],1],2.6,1.2],'line-dasharray':[3,2]}});
+  map.addSource('own',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'own',type:'fill',source:'own',layout:{visibility:'none'},paint:{'fill-color':['match',['get','k'],'v','#ff3b30','i','#ff9f0a','t','#a05a2c','s','#34c759','#8e8e93'],'fill-opacity':0.2}});
+  map.addLayer({id:'own-edge',type:'line',source:'own',layout:{visibility:'none'},minzoom:10,paint:{'line-color':['match',['get','k'],'v','#c4261d','i','#c77600','t','#6e3b16','s','#1f8a3e','#636366'],'line-width':1}});
   r.features.forEach((f,i)=>{ f.id=i; f.properties.st=status(f.properties); f.properties.st0 = f.properties.c==='seasonal'?'open':f.properties.c; });
   map.addSource('areas',{type:'geojson',data:a});
   map.addLayer({id:'areas',type:'fill',source:'areas',layout:{visibility:'none'},paint:{'fill-color':['match',['get','k'],'Open','#18b84a','Limited to Designated','#ff9000','#e0201b'],'fill-opacity':0.22}});
@@ -67,8 +77,8 @@ map.on('click', e=>{
   const p=e.point, b=[[p.x-14,p.y-14],[p.x+14,p.y+14]];
   const hits = map.queryRenderedFeatures(b,{layers:['routes']});
   if(hits.length){ showCard(hits[0], e.lngLat); return; }
-  if($('#btnBlm').getAttribute('aria-pressed')==='true'){ showAreaCard(e.lngLat); return; }
-  closeCard();
+  if(!$('#card').classList.contains('hidden')){ closeCard(); return; }
+  showAreaCard(e.lngLat);
 });
 
 /* ---------- route card ---------- */
@@ -79,7 +89,7 @@ async function showCard(f, ll){
   selected = {f, ll};
   map.setFilter('sel',['==',['id'],f.id]);
   const [label,col] = KIND[p.c] || KIND.special;
-  const k=$('#cKind'); k.textContent = `${label} · ${p.s==='FS'?'Forest Service':'BLM'}`; k.style.setProperty('--k',col);
+  const k=$('#cKind'); k.textContent = p.s==='CO' ? label : `${label} · ${p.s==='FS'?'Forest Service':'BLM'}`; k.style.setProperty('--k',col);
   $('#cName').textContent = p.n;
   const t=$('#cToday');
   if(p.c==='seasonal'){
@@ -87,15 +97,17 @@ async function showCard(f, ll){
     t.textContent = (st==='open'?'Open today. ':'Closed today. ')+rng; t.className='today '+(p.open||p.closed ? st : 'unk');
     if(!p.open && !p.closed) t.textContent='Gated seasonally – dates not recorded by BLM. Obey gate and signs.';
   } else if(p.c==='nosxs'){ t.textContent='Not legal for SxS'; t.className='today closed'; }
+  else if(p.c==='county'){ const cr=RULES.counties[p.co]||{}; t.textContent = cr.s==='all' ? 'Open to ATVs (all county roads)' : 'Open to ATVs – a few roads in this county are closed; obey signs'; t.className='today '+(cr.s==='all'?'open':'unk'); }
   else { t.textContent = p.c==='ride' ? 'Open today' : ''; t.className='today open'; }
   $('#cDesc').textContent = p.d;
   const box=$('#cSheets'); box.innerHTML='';
   $('#cSrc').textContent='';
   $('#card').classList.remove('hidden');
-  if(p.s!=='FS'){ await renderBlm(ll, box); return; }
+  if(p.s==='CO'){ await renderSpot(ll, box, {county:true}); return; }
+  if(p.s!=='FS'){ await renderBlm(ll, box); await renderSpot(ll, box, {}); return; }
   $('#cSrc').textContent='Finding this spot on the official MVUM…';
   const found = await sheetsAt(ll.lng, ll.lat, 'fs');
-  if(!found.length){ $('#cSrc').textContent='This spot is not on the Deschutes or Ochoco MVUM sheets in this prototype.'; return; }
+  if(!found.length){ $('#cSrc').textContent='This spot is not on the Deschutes or Ochoco MVUM sheets in this prototype.'; await renderSpot(ll, box, {}); return; }
   for(const h of found.slice(0,2)){
     const b1=document.createElement('button'); b1.className='btn'; b1.textContent=`Open ${h.s.title}`;
     b1.onclick=()=>openViewer(h.s, ll.lng, ll.lat, true); box.appendChild(b1);
@@ -103,6 +115,7 @@ async function showCard(f, ll){
   const off=document.createElement('a'); off.className='btn ghost'; off.href=found[0].s.pdf; off.target='_blank'; off.rel='noopener';
   off.textContent='Official PDF (unmodified)'; box.appendChild(off);
   $('#cSrc').textContent = found[0].d<20 ? `Printed on ${found[0].s.title}.` : `Nearest printed route on ${found[0].s.title} is ${Math.round(found[0].d)} pt away – this road may not be printed on the current MVUM.`;
+  await renderSpot(ll, box, {});
 }
 
 /* ---------- MVUM georeference ---------- */
@@ -258,8 +271,15 @@ $('#btnToday').onclick=e=>{ todayOn=!todayOn; e.currentTarget.classList.toggle('
   if(map.getLayer('routes')) map.setPaintProperty('routes','line-color',lineColor()); };
 $('#btnBase').onclick=e=>{ base=base==='img'?'topo':'img'; map.setLayoutProperty('img','visibility',base==='img'?'visible':'none');
   map.setLayoutProperty('topo','visibility',base==='topo'?'visible':'none'); e.currentTarget.textContent=base==='img'?'Imagery':'Topo'; };
-$('#btnBlm').onclick=e=>{ const on=e.currentTarget.getAttribute('aria-pressed')!=='true'; e.currentTarget.setAttribute('aria-pressed',on); e.currentTarget.classList.toggle('on',on);
-  ['areas','areas-edge'].forEach(l=>map.setLayoutProperty(l,'visibility',on?'visible':'none')); };
+$('#btnBlm').onclick=()=>$('#layers').classList.toggle('hidden');
+function vis(ids,on){ ids.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',on?'visible':'none')); }
+function syncChip(){ const any=['lBlm','lOwn','lTma'].some(i=>$('#'+i).checked); $('#btnBlm').classList.toggle('on',any); }
+const LAY=store.get('layers',{});
+$('#lBlm').onchange=e=>{ vis(['areas','areas-edge'],e.target.checked); LAY.blm=e.target.checked; store.set('layers',LAY); syncChip(); };
+$('#lTma').onchange=e=>{ vis(['tma','tma-edge'],e.target.checked); LAY.tma=e.target.checked; store.set('layers',LAY); syncChip(); };
+$('#lOwn').onchange=async e=>{ const on=e.target.checked; LAY.own=on; store.set('layers',LAY); syncChip();
+  if(on){ toast('Loading land ownership…',0); const d=await loadOwn(); map.getSource('own').setData(d); toast('Land ownership shown'); } vis(['own','own-edge'],on); };
+map.on('load',()=>setTimeout(()=>{ for(const [k,id] of [['blm','lBlm'],['tma','lTma'],['own','lOwn']]) if(LAY[k]){ $('#'+id).checked=true; $('#'+id).dispatchEvent(new Event('change')); } },1500));
 $('#btnMenu').onclick=()=>{ $('#menu').classList.remove('hidden'); refreshStore(); trackInfo(); };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{ const id=b.dataset.close; if(id==='card') closeCard(); else $('#'+id).classList.add('hidden'); });
 
@@ -308,7 +328,7 @@ async function renderBlm(ll, box){
     if(of){ docs.appendChild(el('div','lbl','Closures & alerts')); docs.appendChild(linkList([{t:`${of.d} – current alerts and closure orders`,u:of.u}, BLM.general[0]])); }
     wrap.appendChild(docs);
   }
-  const maps=await sheetsAt(ll.lng, ll.lat, 'blm');
+  const maps=(await sheetsAt(ll.lng, ll.lat, 'blm')).filter(m=>m.s.id.startsWith('blm-'));
   if(maps.length){
     const m=el('div','docs'); m.appendChild(el('div','lbl','Official BLM area map'));
     for(const {s} of maps){
@@ -323,11 +343,72 @@ async function renderBlm(ll, box){
 }
 async function showAreaCard(ll){
   closeCard();
-  $('#cKind').textContent='BLM land check'; $('#cKind').style.setProperty('--k','#6b4f1d');
+  $('#cKind').textContent='Spot check'; $('#cKind').style.setProperty('--k','#6b4f1d');
   $('#cName').textContent=`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`;
-  $('#cToday').textContent=''; $('#cToday').className='today'; $('#cDesc').textContent='';
+  $('#cToday').textContent=''; $('#cToday').className='today'; $('#cDesc').textContent='Who manages this spot and what rules apply here. Tap a route instead to check that route.';
+  $('#cSrc').textContent='';
   const box=$('#cSheets'); box.innerHTML=''; $('#card').classList.remove('hidden');
-  await renderBlm(ll, box);
+  const hits=await unitsAt(ll.lng, ll.lat).catch(()=>[]);
+  if(hits.length) await renderBlm(ll, box);
+  await renderSpot(ll, box, {county:true, land:true});
+}
+
+/* ---------- spot rules: closures, land, county, fire ---------- */
+const IDX=[];
+function bbOf(f){ let a=180,b=90,c=-180,e=-90; for(const [x,y] of f.geometry.coordinates[0]){ if(x<a)a=x; if(y<b)b=y; if(x>c)c=x; if(y>e)e=y; } return [a,b,c,e]; }
+function indexPolys(fc){ for(const f of fc.features) f.bb=bbOf(f); }
+function polysAt(fc,lon,lat){ const out=[]; for(const f of fc.features){ const b=f.bb; if(lon<b[0]||lon>b[2]||lat<b[1]||lat>b[3]) continue;
+  const R=f.geometry.coordinates; if(inRing(R[0],lon,lat) && !R.slice(1).some(h=>inRing(h,lon,lat))) out.push(f.properties); } return out; }
+function tmaRule(p){ return RULES.tma[p.a] || RULES.tma[p.n] || null; }
+function tmaToday(p){ const r=tmaRule(p); if(!r) return 'unknown'; if(r.p) return 'active'; if(r.r && r.r.some(x=>inRange(TODAY,x))) return 'active'; if(r.h) return 'season'; return 'inactive'; }
+let ownP=null;
+function loadOwn(){ if(!ownP) ownP=fetch('data/ownership.geojson').then(r=>r.json()).then(d=>{ indexPolys(d); return d; }); return ownP; }
+async function renderSpot(ll, box, o){
+  const lon=ll.lng, lat=ll.lat, here=polysAt(AREAS,lon,lat), wrap=el('div','spot');
+  const tmas=here.filter(p=>p.t==='tma'), county=here.find(p=>p.t==='county'), forest=here.find(p=>p.t==='forest'), odf=here.find(p=>p.t==='odf');
+  const extra=(await sheetsAt(lon,lat,'blm')).filter(m=>!m.s.id.startsWith('blm-'));
+  // closures / TMAs
+  if(tmas.length){
+    const d=el('div','docs'); d.appendChild(el('div','lbl','Hunting & wildlife road closures (ODFW)'));
+    for(const p of tmas){ const r=tmaRule(p)||{}, st=tmaToday(p);
+      const tag=el('div','dsg',(p.a?p.a+' ':'')+p.n); tag.dataset.k= st==='active'?'Closed':st==='season'?'Limited to Designated':'Unknown'; d.appendChild(tag);
+      d.appendChild(el('p', st==='active'?'warn':null, (st==='active'?'IN EFFECT TODAY. ':st==='season'?'Active during hunting seasons: ':st==='inactive'?'Not in effect today. ':'')+(r.t||r.h||(r.p?'Permanent closure: only roads marked open are open.':'See ODFW regulations for dates.'))));
+      if(p.x===0) d.appendChild(el('p','warn','No public access / no hunting zone.'));
+    }
+    d.appendChild(linkList([{t:'ODFW travel management area regulations',u:RULES.tmaRegs},{t:'ODFW TMA maps',u:RULES.tmaMaps}]));
+    wrap.appendChild(d);
+  }
+  if(extra.length){
+    const m=el('div','docs'); m.appendChild(el('div','lbl','Other official maps for this spot'));
+    for(const {s} of extra){ const b=el('button','btn ghost',`Open ${s.title} map`); b.onclick=()=>openViewer(s,lon,lat,false); m.appendChild(b); }
+    wrap.appendChild(m);
+  }
+  // land ownership
+  if(o.land || $('#lOwn').checked){
+    try{ const own=polysAt(await loadOwn(),lon,lat)[0];
+      if(own){ const d=el('div','docs'); d.appendChild(el('div','lbl','Land ownership'));
+        d.appendChild(el('b',null,RULES.land[own.k]+(own.m?` (${own.m})`:''))); d.appendChild(el('p',null,RULES.landnote[own.k])); wrap.appendChild(d); }
+    }catch(e){}
+  }
+  // county
+  if(county && (o.county || RULES.counties[county.n])){
+    const c=RULES.counties[county.n], d=el('div','docs'); d.appendChild(el('div','lbl',`${county.n} County roads`));
+    d.appendChild(el('p',null,c?c.t:RULES.default)); if(c&&c.warn) d.appendChild(el('p','warn',c.warn));
+    if(c && c.s!=='none') d.appendChild(el('p','small',RULES.req));
+    d.appendChild(linkList((c?c.links:[]).concat([{t:'OPRD: ATV use on county and city roads',u:RULES.oprd}])));
+    if(o.county) d.appendChild(el('div','small',RULES.cities));
+    wrap.appendChild(d);
+  }
+  // fire & closures
+  const f=el('div','docs'); f.appendChild(el('div','lbl','Fire restrictions & closure orders'));
+  const L=[];
+  if(forest && RULES.forests[forest.n]){ const sl=RULES.forests[forest.n]; L.push({t:`${forest.n.replace(' National Forests',' NF').replace(' National Forest',' NF')}: fire restrictions`,u:`https://www.fs.usda.gov/r06/${sl}/fire`},{t:`${forest.n.replace(' National Forests',' NF').replace(' National Forest',' NF')}: alerts & closure orders`,u:`https://www.fs.usda.gov/r06/${sl}/alerts`}); }
+  if(odf && RULES.odf[odf.n]) L.push({t:`ODF ${odf.n} district: regulated closure proclamation (PDF)`,u:`https://www.oregon.gov/odf/fire/Documents/RU${RULES.odf[odf.n]}.pdf`},{t:'ODF fire restrictions map (tap your spot)',u:RULES.fire.pfr});
+  if(['Deschutes National Forest','Ochoco National Forest'].includes(forest&&forest.n) || (county && ['Deschutes','Crook','Jefferson'].includes(county.n))) L.push({t:'Central Oregon Fire Info (current stage)',u:RULES.fire.co});
+  L.push({t:'BLM Oregon/Washington fire restrictions',u:RULES.fire.blm});
+  f.appendChild(el('p',(new Date().getMonth()>=4&&new Date().getMonth()<=9)?'warn':'small',RULES.fire.note));
+  f.appendChild(linkList(L)); wrap.appendChild(f);
+  box.appendChild(wrap);
 }
 
 /* ---------- offline ---------- */
@@ -347,7 +428,7 @@ async function cacheUrls(name, urls, label){
   await Promise.all([work(),work(),work(),work()]);
   m.textContent=`${label}: saved ${done-failed} of ${urls.length}.`; refreshStore();
 }
-$('#oPdfs').onclick=()=>cacheUrls('mvum-pdfs', sheets.map(s=>new URL(s.pdf,location.href).href).concat(sheets.map(s=>new URL(`sheets/${s.id}.json`,location.href).href), [new URL('data/blm_units.geojson',location.href).href]), 'Official maps');
+$('#oPdfs').onclick=()=>cacheUrls('mvum-pdfs', sheets.map(s=>new URL(s.pdf,location.href).href).concat(sheets.map(s=>new URL(`sheets/${s.id}.json`,location.href).href), ['data/blm_units.geojson','data/ownership.geojson'].map(u=>new URL(u,location.href).href)), 'Official maps');
 $('#oTiles').onclick=()=>{
   const b=map.getBounds(), z0=Math.max(8,Math.floor(map.getZoom())), urls=[];
   const t=(lon,lat,z)=>{ const n=2**z, x=Math.floor((lon+180)/360*n), r=lat*Math.PI/180; return [x, Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)]; };
