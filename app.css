@@ -83,3 +83,11 @@ ul.links{margin:4px 0;padding-left:18px;font-size:15px}ul.links li{margin:6px 0}
 .pinfo{margin:6px 0 10px;font-size:13px;display:grid;grid-template-columns:max-content 1fr;gap:3px 10px}
 .pinfo dt{font-weight:600;color:#555}.pinfo dd{margin:0}
 .row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+
+.ilist{list-style:none;padding:0;margin:6px 0 12px}
+.ilist li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #0001;font-size:14px}
+.ilist .sw{width:14px;height:14px;border-radius:3px;flex:none}
+.ilist .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ilist .nm small{display:block;color:#666}
+.ilist button{border:1px solid #ccc;background:#fff;border-radius:8px;padding:4px 8px;font-size:13px}
+.ilist li.off .nm{opacity:.45}

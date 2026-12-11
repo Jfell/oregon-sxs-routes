@@ -111,6 +111,13 @@
     <a id="tGpx" class="btn" href="#" download="sxs-track.gpx">Export GPX</a>
     <button id="tClear" class="btn ghost">Clear track</button>
   </div>
+  <h3>Imported tracks</h3>
+  <p class="small">GPX, KML, KMZ or GeoJSON – from onX, Gaia, Garmin, a friend's ride. Saved on this device and shown offline.</p>
+  <div class="actions">
+    <label class="btn" for="iFile">Import file…</label>
+    <input id="iFile" type="file" accept=".gpx,.kml,.kmz,.geojson,.json,application/gpx+xml,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz,application/geo+json" multiple hidden>
+  </div>
+  <ul id="iList" class="ilist"></ul>
   <p class="small">Prototype. Route data: USFS MVUM and BLM Oregon, Dec 2026. The printed MVUM, BLM orders, county rules and posted signs govern. Web apps on iPad stop GPS when the screen is off or another app is open.</p>
 </section>
 

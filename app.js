@@ -607,4 +607,102 @@ function showPoi(f){
   renderSpot(ll, box, {county:true, land:true});
 }
 window.showPoi=showPoi;
+
+/* ---------- imported tracks (GPX / KML / KMZ / GeoJSON), kept in IndexedDB ---------- */
+const IDB={ db:null,
+  open(){ return this.db||(this.db=new Promise((ok,no)=>{ const r=indexedDB.open('sxs-imports',1); r.onupgradeneeded=()=>r.result.createObjectStore('tracks',{keyPath:'id'}); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); })); },
+  async tx(mode,fn){ const db=await this.open(); return new Promise((ok,no)=>{ const t=db.transaction('tracks',mode), st=t.objectStore('tracks'); const r=fn(st); t.oncomplete=()=>ok(r&&r.result); t.onerror=()=>no(t.error); }); },
+  all(){ return this.tx('readonly',s=>s.getAll()); }, put(o){ return this.tx('readwrite',s=>s.put(o)); }, del(id){ return this.tx('readwrite',s=>s.delete(id)); } };
+const ICOL=['#e6007e','#00b3a4','#ff6d00','#6a1b9a','#2e7d32','#c62828','#0277bd','#795548'];
+let IMPORTS=[];
+async function unzipFirstKml(buf){ // minimal zip reader for KMZ (stored or deflate)
+  const v=new DataView(buf), u8=new Uint8Array(buf);
+  let e=buf.byteLength-22; while(e>=0 && v.getUint32(e,true)!==0x06054b50) e--; if(e<0) throw new Error('Not a KMZ/zip file');
+  let p=v.getUint32(e+16,true); const n=v.getUint16(e+10,true); const ents=[];
+  for(let k=0;k<n;k++){ const meth=v.getUint16(p+10,true), csz=v.getUint32(p+20,true), fnl=v.getUint16(p+28,true), exl=v.getUint16(p+30,true), cml=v.getUint16(p+32,true), off=v.getUint32(p+42,true);
+    ents.push({name:new TextDecoder().decode(u8.subarray(p+46,p+46+fnl)),meth,csz,off}); p+=46+fnl+exl+cml; }
+  const en=ents.find(x=>/doc\.kml$/i.test(x.name))||ents.find(x=>/\.kml$/i.test(x.name)); if(!en) throw new Error('No KML inside the KMZ');
+  const lo=en.off, start=lo+30+v.getUint16(lo+26,true)+v.getUint16(lo+28,true), data=u8.subarray(start,start+en.csz);
+  if(en.meth===0) return new TextDecoder().decode(data);
+  const ds=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return await new Response(ds).text();
+}
+function parseXmlTrack(txt,kind){
+  const x=new DOMParser().parseFromString(txt,'application/xml'); if(x.querySelector('parsererror')) throw new Error('File could not be read');
+  const T=(n,s)=>{ const e=n.getElementsByTagName(s)[0]; return e?e.textContent.trim():''; };
+  const feats=[]; const md=x.getElementsByTagName('metadata')[0], doc=x.getElementsByTagName('Document')[0], trk0=x.getElementsByTagName('trk')[0]||x.getElementsByTagName('rte')[0];
+  const kid=(n,s)=>n?[...n.children].find(c=>c.localName===s):null;
+  const name=(kind==='gpx' ? (md&&T(md,'name'))||(trk0&&T(trk0,'name')) : (kid(doc,'name')||{}).textContent||'').trim();
+  if(kind==='gpx'){
+    for(const trk of [...x.getElementsByTagName('trk'),...x.getElementsByTagName('rte')]){ const nm=T(trk,'name');
+      const segs=trk.tagName==='rte'?[trk]:[...trk.getElementsByTagName('trkseg')];
+      for(const sg of segs){ const c=[...sg.getElementsByTagName(trk.tagName==='rte'?'rtept':'trkpt')].map(p=>[+p.getAttribute('lon'),+p.getAttribute('lat')]).filter(q=>isFinite(q[0])&&isFinite(q[1]));
+        if(c.length>1) feats.push({type:'Feature',properties:{n:nm},geometry:{type:'LineString',coordinates:c}}); } }
+    for(const w of x.getElementsByTagName('wpt')) feats.push({type:'Feature',properties:{n:T(w,'name')},geometry:{type:'Point',coordinates:[+w.getAttribute('lon'),+w.getAttribute('lat')]}});
+  } else {
+    const cc=s=>s.trim().split(/\s+/).map(t=>t.split(',').map(Number)).filter(q=>q.length>=2&&isFinite(q[0])&&isFinite(q[1])).map(q=>[q[0],q[1]]);
+    for(const pm of x.getElementsByTagName('Placemark')){ const nm=T(pm,'name');
+      for(const ls of pm.getElementsByTagName('LineString')){ const c=cc(T(ls,'coordinates')); if(c.length>1) feats.push({type:'Feature',properties:{n:nm},geometry:{type:'LineString',coordinates:c}}); }
+      for(const tr of pm.getElementsByTagNameNS('*','Track')){ const c=[...tr.getElementsByTagNameNS('*','coord')].map(e=>e.textContent.trim().split(/\s+/).map(Number)).map(q=>[q[0],q[1]]); if(c.length>1) feats.push({type:'Feature',properties:{n:nm},geometry:{type:'LineString',coordinates:c}}); }
+      for(const pg of pm.getElementsByTagName('Polygon')){ const c=cc(T(pg,'coordinates')); if(c.length>1) feats.push({type:'Feature',properties:{n:nm},geometry:{type:'LineString',coordinates:c}}); }
+      for(const pt of pm.getElementsByTagName('Point')){ const c=cc(T(pt,'coordinates')); if(c.length) feats.push({type:'Feature',properties:{n:nm},geometry:{type:'Point',coordinates:c[0]}}); } }
+  }
+  return {name,feats};
+}
+function parseGeoJSON(txt){
+  const g=JSON.parse(txt), out=[]; const fs=g.type==='FeatureCollection'?g.features:g.type==='Feature'?[g]:[{type:'Feature',properties:{},geometry:g}];
+  for(const f of fs){ const gm=f.geometry; if(!gm) continue; const nm=(f.properties&&(f.properties.name||f.properties.title||f.properties.n))||'';
+    const add=(t,c)=>out.push({type:'Feature',properties:{n:nm},geometry:{type:t,coordinates:c}});
+    if(gm.type==='LineString') add('LineString',gm.coordinates.map(q=>[q[0],q[1]]));
+    else if(gm.type==='MultiLineString'||gm.type==='Polygon') gm.coordinates.forEach(l=>add('LineString',l.map(q=>[q[0],q[1]])));
+    else if(gm.type==='MultiPolygon') gm.coordinates.forEach(pg=>pg.forEach(l=>add('LineString',l.map(q=>[q[0],q[1]]))));
+    else if(gm.type==='Point') add('Point',[gm.coordinates[0],gm.coordinates[1]]);
+    else if(gm.type==='MultiPoint') gm.coordinates.forEach(q=>add('Point',[q[0],q[1]])); }
+  return {name:'',feats:out};
+}
+function lenMi(f){ if(f.geometry.type!=='LineString') return 0; const c=f.geometry.coordinates; let s=0; for(let i=1;i<c.length;i++){ const k=Math.cos(c[i][1]*Math.PI/180); s+=Math.hypot((c[i][0]-c[i-1][0])*111320*k,(c[i][1]-c[i-1][1])*110540); } return s/1609.34; }
+async function importFile(file){
+  const ext=(file.name.split('.').pop()||'').toLowerCase();
+  let r;
+  if(ext==='kmz') r=parseXmlTrack(await unzipFirstKml(await file.arrayBuffer()),'kml');
+  else { const txt=await file.text();
+    if(ext==='gpx'||/<gpx[\s>]/.test(txt.slice(0,500))) r=parseXmlTrack(txt,'gpx');
+    else if(ext==='kml'||/<kml[\s>]/.test(txt.slice(0,500))) r=parseXmlTrack(txt,'kml');
+    else r=parseGeoJSON(txt); }
+  if(!r.feats.length) throw new Error('No tracks, routes or waypoints found');
+  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const t={id,name:r.name||file.name.replace(/\.[^.]+$/,''),file:file.name,color:ICOL[IMPORTS.length%ICOL.length],on:true,added:Date.now(),
+    mi:r.feats.reduce((s,f)=>s+lenMi(f),0),lines:r.feats.filter(f=>f.geometry.type==='LineString').length,pts:r.feats.filter(f=>f.geometry.type==='Point').length,feats:r.feats};
+  await IDB.put(t); IMPORTS.push(t); return t;
+}
+function importsGeo(){ const fs=[]; for(const t of IMPORTS) if(t.on) for(const f of t.feats) fs.push({type:'Feature',properties:{n:f.properties.n||'',t:t.name,col:t.color,id:t.id},geometry:f.geometry}); return {type:'FeatureCollection',features:fs}; }
+function refreshImports(){ const s=map.getSource('imports'); if(s) s.setData(importsGeo()); renderImportList(); }
+function bboxOf(t){ let b=[180,90,-180,-90]; for(const f of t.feats){ const cs=f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.coordinates; for(const c of cs){ b[0]=Math.min(b[0],c[0]); b[1]=Math.min(b[1],c[1]); b[2]=Math.max(b[2],c[0]); b[3]=Math.max(b[3],c[1]); } } return b; }
+function zoomTo(t){ const b=bboxOf(t); $('#menu').classList.add('hidden'); map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:60,maxZoom:15}); }
+function renderImportList(){
+  const ul=$('#iList'); if(!ul) return; ul.innerHTML='';
+  if(!IMPORTS.length){ ul.appendChild(el('li','', 'No imported tracks.')); return; }
+  for(const t of IMPORTS){ const li=el('li',t.on?'':'off'); const sw=el('span','sw'); sw.style.background=t.color; li.appendChild(sw);
+    const nm=el('span','nm',t.name); nm.appendChild(el('small','',[t.mi?t.mi.toFixed(1)+' mi':'', t.lines?t.lines+' line'+(t.lines>1?'s':''):'', t.pts?t.pts+' waypoint'+(t.pts>1?'s':''):''].filter(Boolean).join(' · '))); li.appendChild(nm);
+    const z=el('button','','Zoom'); z.onclick=()=>zoomTo(t);
+    const h=el('button','',t.on?'Hide':'Show'); h.onclick=async()=>{ t.on=!t.on; await IDB.put(t); refreshImports(); };
+    const d=el('button','','Delete'); d.onclick=async()=>{ if(!confirm(`Delete "${t.name}" from this device?`)) return; await IDB.del(t.id); IMPORTS=IMPORTS.filter(x=>x!==t); refreshImports(); };
+    li.append(z,h,d); ul.appendChild(li); }
+}
+$('#iFile').onchange=async e=>{
+  const files=[...e.target.files]; e.target.value=''; let last=null, bad=[];
+  for(const f of files){ try{ last=await importFile(f); }catch(err){ bad.push(`${f.name}: ${err.message}`); } }
+  refreshImports();
+  if(bad.length) toast('Could not import '+bad.join('; '),6000);
+  else if(last){ toast(`Imported ${files.length>1?files.length+' files':'“'+last.name+'”'}`); zoomTo(last); }
+};
+map.on('load', async ()=>{
+  map.addSource('imports',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'imports-halo',type:'line',source:'imports',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':'#fff','line-width':6,'line-opacity':0.7}});
+  map.addLayer({id:'imports',type:'line',source:'imports',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':['get','col'],'line-width':3.5}});
+  map.addLayer({id:'imports-pts',type:'circle',source:'imports',filter:['==',['geometry-type'],'Point'],paint:{'circle-color':['get','col'],'circle-radius':5,'circle-stroke-color':'#fff','circle-stroke-width':2}});
+  map.addLayer({id:'imports-names',type:'symbol',source:'imports',filter:['==',['geometry-type'],'Point'],minzoom:11,layout:{'text-field':['get','n'],'text-font':['Open Sans Semibold'],'text-size':12,'text-offset':[0,1.1],'text-anchor':'top','text-optional':true},paint:{'text-color':'#222','text-halo-color':'#fff','text-halo-width':1.6}});
+  try{ IMPORTS=(await IDB.all()).sort((a,b)=>a.added-b.added); }catch(e){ IMPORTS=[]; }
+  refreshImports();
+});
+window.importFile=importFile; window.refreshImports=refreshImports;
 }
