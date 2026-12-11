@@ -671,10 +671,19 @@ async function importFile(file){
     else if(ext==='kml'||/<kml[\s>]/.test(txt.slice(0,500))) r=parseXmlTrack(txt,'kml');
     else r=parseGeoJSON(txt); }
   if(!r.feats.length) throw new Error('No tracks, routes or waypoints found');
-  const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  const t={id,name:r.name||file.name.replace(/\.[^.]+$/,''),file:file.name,color:ICOL[IMPORTS.length%ICOL.length],on:true,added:Date.now(),
-    mi:r.feats.reduce((s,f)=>s+lenMi(f),0),lines:r.feats.filter(f=>f.geometry.type==='LineString').length,pts:r.feats.filter(f=>f.geometry.type==='Point').length,feats:r.feats};
-  await IDB.put(t); IMPORTS.push(t); return t;
+  // A file with several named tracks (an onX markups export, for one) becomes one entry per track
+  const base=r.name||file.name.replace(/\.[^.]+$/,''), lines=r.feats.filter(f=>f.geometry.type==='LineString');
+  const names=[...new Set(lines.map(f=>f.properties.n||''))];
+  const groups=names.length>1 ? names.map(n=>({name:n||base,feats:lines.filter(f=>(f.properties.n||'')===n)})) : [{name:base,feats:r.feats}];
+  if(names.length>1){ const w=r.feats.filter(f=>f.geometry.type==='Point'); if(w.length) groups.push({name:base+' – waypoints',feats:w}); }
+  const out=[];
+  for(const g of groups){
+    const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+    const t={id,name:g.name,file:file.name,color:ICOL[IMPORTS.length%ICOL.length],on:true,added:Date.now(),
+      mi:g.feats.reduce((s,f)=>s+lenMi(f),0),lines:g.feats.filter(f=>f.geometry.type==='LineString').length,pts:g.feats.filter(f=>f.geometry.type==='Point').length,feats:g.feats};
+    await IDB.put(t); IMPORTS.push(t); out.push(t);
+  }
+  return out;
 }
 function importsGeo(){ const fs=[]; for(const t of IMPORTS) if(t.on) for(const f of t.feats) fs.push({type:'Feature',properties:{n:f.properties.n||'',t:t.name,col:t.color,id:t.id},geometry:f.geometry}); return {type:'FeatureCollection',features:fs}; }
 function refreshImports(){ const s=map.getSource('imports'); if(s) s.setData(importsGeo()); renderImportList(); }
@@ -691,11 +700,12 @@ function renderImportList(){
     li.append(z,h,d); ul.appendChild(li); }
 }
 $('#iFile').onchange=async e=>{
-  const files=[...e.target.files]; e.target.value=''; let last=null, bad=[];
-  for(const f of files){ try{ last=await importFile(f); }catch(err){ bad.push(`${f.name}: ${err.message}`); } }
+  const files=[...e.target.files]; e.target.value=''; let got=[], bad=[];
+  for(const f of files){ try{ got=got.concat(await importFile(f)); }catch(err){ bad.push(`${f.name}: ${err.message}`); } }
   refreshImports();
   if(bad.length) toast('Could not import '+bad.join('; '),6000);
-  else if(last){ toast(`Imported ${files.length>1?files.length+' files':'“'+last.name+'”'}`); zoomTo(last); }
+  else if(got.length){ toast(got.length>1?`Imported ${got.length} tracks`:`Imported “${got[0].name}”`);
+    if(got.length===1) zoomTo(got[0]); else { const all={feats:got.flatMap(t=>t.feats)}; zoomTo(all); } }
 };
 map.on('load', async ()=>{
   map.addSource('imports',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
