@@ -493,11 +493,13 @@ async function renderSpot(ll, box, o){
   // landowner lookup (online, on request)
   if(county) wrap.appendChild(ownerBlock(county.n, lon, lat));
   // county
-  if(county && (o.county || RULES.counties[county.n])){
+  const towns=county?Object.entries(RULES.cityRules||{}).filter(([k,v])=>v.co===county.n):[];
+  if(county && (o.county || RULES.counties[county.n] || towns.length)){
     const c=RULES.counties[county.n], d=el('div','docs'); d.appendChild(el('div','lbl',`${county.n} County roads`));
     d.appendChild(el('p',null,c?c.t:RULES.default)); if(c&&c.warn) d.appendChild(el('p','warn',c.warn));
     if(c && c.s!=='none') d.appendChild(el('p','small',RULES.req));
     d.appendChild(linkList((c?c.links:[]).concat([{t:'OPRD: ATV use on county and city roads',u:RULES.oprd}])));
+    for(const [k,v] of towns){ d.appendChild(el('b',null,`Town of ${k}`)); d.appendChild(el('p',null,v.t)); if(v.links.length) d.appendChild(linkList(v.links)); }
     if(o.county) d.appendChild(el('div','small',RULES.cities));
     wrap.appendChild(d);
   }

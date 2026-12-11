@@ -28,6 +28,8 @@ Tap a BLM route (or, with “BLM areas” on, any spot) to see the BLM OHV desig
 ## Spot check, county roads, closures, fire, land ownership
 - Tap anywhere for a spot check: ODFW travel management / winter range closures (with whether they're in effect today), land ownership, county road rules, and fire-restriction / closure-order links for the managing agencies.
 - County roads open to ATVs by ordinance (Lake, Grant, Baker, Union) are drawn in teal. Sources: OPRD Oregon ATV Guide 2026–27, county codes/ordinances (see data/rules.json).
+- Every county with an ATV ordinance per the OPRD ATV Guide 2026–27 (Grant, Lake, Baker, Union, Umatilla, Klamath, Douglas) plus Crook's ban is in `data/rules.json`; all other counties get the state rule. Umatilla Ord. 2025-08 is described by area and road type (not drawn).
+- Town ATV street rules (`cityRules` in data/rules.json) show on the county card: Lakeview, Sumpter, Lakeside (drawn), John Day, Prairie City, Detroit, Burns, Hines, Union, Sweet Home, St. Helens (text and ordinance links only).
 - Layers: BLM OHV areas, land ownership (ODF land management layer), ODFW TMAs.
 - Extra georeferenced official maps: 13 ODFW TMA/winter-range maps, Tillamook State Forest OHV, Nicolai Mountain OHV.
 
