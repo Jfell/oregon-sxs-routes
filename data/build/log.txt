@@ -1,0 +1,29 @@
+odot ROADOWNER='Umatilla County' off=0 got=1140
+saved umatilla_county_roads 1140
+reservation layer 36 Federal American Indian Reservations
+saved ctuir 1
+places layer 28 Incorporated Places
+saved place_john_day 1
+odot 1=1 off=0 got=187
+saved streets_john_day 187
+saved place_hines 1
+odot 1=1 off=0 got=229
+saved streets_hines 229
+saved place_sweet_home 1
+odot 1=1 off=0 got=636
+saved streets_sweet_home 636
+saved place_prairie_city 1
+odot 1=1 off=0 got=175
+saved streets_prairie_city 175
+saved place_burns 1
+odot 1=1 off=0 got=680
+saved streets_burns 680
+saved place_union 1
+odot 1=1 off=0 got=380
+saved streets_union 380
+saved place_detroit 1
+odot 1=1 off=0 got=100
+saved streets_detroit 100
+saved place_st_helens 1
+odot 1=1 off=0 got=897
+saved streets_st_helens 897
