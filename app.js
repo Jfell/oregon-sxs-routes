@@ -58,7 +58,7 @@ map.on('load', async ()=>{
   const [ri, a, s, bm, bd, cr, em, ru, ar] = await Promise.all([J('data/routes_index.json'), J('data/blm_areas.geojson'), J('data/sheets.json'), J('data/blm_maps.json'), J('data/blm_docs.json'),
     J('data/county_roads.geojson'), J('data/extra_maps.json'), J('data/rules.json'), J('data/areas.geojson')]);
   sheets = s.concat(bm, em); BLM = bd; RULES = ru; AREAS = ar; indexPolys(ar);
-  for(const f of cr.features){ f.properties.s='CO'; f.properties.d=`${f.properties.co} County road open to ATVs by county ordinance.`; }
+  for(const f of cr.features){ f.properties.s="CO"; if(!f.properties.d) f.properties.d=`${f.properties.co} County road open to ATVs by county ordinance.`; }
   RIDX = ri; const r = {type:'FeatureCollection', features: cr.features}; routes = r;
   ar.features.forEach(f=>{ if(f.properties.t==='tma') f.properties.on = tmaToday(f.properties)==='active' ? 1 : 0; });
   map.addSource('zones',{type:'geojson',data:{type:'FeatureCollection',features:ar.features.filter(f=>f.properties.t==='tma')}});
@@ -79,6 +79,7 @@ map.on('load', async ()=>{
     'symbol-placement':'line','text-field':['get','l'],'text-font':['Open Sans Semibold'],'text-size':['interpolate',['linear'],['zoom'],12.5,12,16,15],
     'symbol-spacing':260,'text-max-angle':60,'text-padding':2},
     paint:{'text-color':'#0b1f44','text-halo-color':'#ffffff','text-halo-width':1.8}});
+  addPoiLayers();
   map.addSource('track',{type:'geojson',data:trackGeo()});
   map.addLayer({id:'track',type:'line',source:'track',paint:{'line-color':'#111','line-width':3.5}});
   $('#oAllMb').textContent = Math.round(sheets.reduce((t,x)=>t+x.mb,0)+RIDX.tiles.reduce((t,x)=>t+x.mb/5,0));
@@ -104,6 +105,8 @@ window.loadTilesInView=loadTilesInView;
 
 map.on('click', e=>{
   const p=e.point, b=[[p.x-14,p.y-14],[p.x+14,p.y+14]];
+  const ph = map.getLayer('poi') ? map.queryRenderedFeatures(b,{layers:['poi']}) : [];
+  if(ph.length){ showPoi(ph[0]); return; }
   const hits = map.queryRenderedFeatures(b,{layers:['routes']});
   if(hits.length){ showCard(hits[0], e.lngLat); return; }
   if(!$('#card').classList.contains('hidden')){ closeCard(); return; }
@@ -134,6 +137,7 @@ async function showCard(f, ll){
     t.textContent = (st==='open'?'Open today. ':'Closed today. ')+rng; t.className='today '+(p.open||p.closed ? st : 'unk');
     if(!p.open && !p.closed) t.textContent='Gated seasonally – dates not recorded by BLM. Obey gate and signs.';
   } else if(p.c==='nosxs'){ t.textContent='Not legal for SxS'; t.className='today closed'; }
+  else if(p.c==='county' && ['Lakeview','Sumpter','Lakeside'].includes(p.co)){ k.textContent = p.co==='Lakeside' ? 'Lakeside ATV business route' : (p.n||'').includes('access route') ? 'State highway – ATV Highway Access Route' : `Town of ${p.co} street – ATV-open by ordinance`; t.textContent='Open to ATVs – see town rules below'; t.className='today open'; }
   else if(p.c==='county'){ const cr=RULES.counties[p.co]||{}; t.textContent = cr.s==='all' ? 'Open to ATVs (all county roads)' : 'Open to ATVs – a few roads in this county are closed; obey signs'; t.className='today '+(cr.s==='all'?'open':'unk'); }
   else if(p.c==='nomvum'){ t.textContent='Open unless gated, signed or blocked – verify'; t.className='today unk'; }
   else { t.textContent = p.c==='ride' ? 'Open today' : ''; t.className='today open'; }
@@ -141,6 +145,7 @@ async function showCard(f, ll){
   const box=$('#cSheets'); box.innerHTML='';
   $('#cSrc').textContent='';
   $('#card').classList.remove('hidden');
+  if(p.doc){ const a=el('a','btn','Town ordinance (official PDF)'); a.href=p.doc; a.target='_blank'; box.appendChild(a); }
   if(p.s==='CO'){ await renderSpot(ll, box, {county:true}); return; }
   if(p.s!=='FS'){ await renderBlm(ll, box); await renderSpot(ll, box, {}); return; }
   $('#cSrc').textContent='Finding this spot on the official MVUM…';
@@ -316,12 +321,17 @@ $('#lNames').checked=namesOn; $('#lNames').onchange=e=>setNames(e.target.checked
 map.on('load',()=>setNames(namesOn));
 $('#btnBlm').onclick=()=>$('#layers').classList.toggle('hidden');
 function vis(ids,on){ ids.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',on?'visible':'none')); }
-function syncChip(){ const any=['lBlm','lOwn','lTma'].some(i=>$('#'+i).checked); $('#btnBlm').classList.toggle('on',any); }
+function syncChip(){ const any=['lBlm','lOwn','lTma','lPoi','lCamp'].some(i=>$('#'+i).checked); $('#btnBlm').classList.toggle('on',any); }
 const LAY=store.get('layers',{});
 $('#lBlm').onchange=e=>{ vis(['areas','areas-edge'],e.target.checked); LAY.blm=e.target.checked; store.set('layers',LAY); syncChip(); };
 $('#lTma').onchange=e=>{ vis(['tma','tma-edge'],e.target.checked); LAY.tma=e.target.checked; store.set('layers',LAY); syncChip(); };
 $('#lOwn').onchange=async e=>{ const on=e.target.checked; LAY.own=on; store.set('layers',LAY); syncChip();
   if(on){ toast('Loading land ownership…',0); const d=await loadOwn(); map.getSource('own').setData(d); toast('Land ownership shown'); } vis(['own','own-edge'],on); };
+if(LAY.stage===undefined) LAY.stage=true;
+$('#lStage').onchange=e=>{ LAY.stage=e.target.checked; store.set('layers',LAY); poiFilter(); };
+$('#lPoi').onchange=e=>{ LAY.poi=e.target.checked; store.set('layers',LAY); poiFilter(); syncChip(); };
+$('#lCamp').onchange=e=>{ LAY.camp=e.target.checked; store.set('layers',LAY); poiFilter(); syncChip(); };
+$('#lStage').checked=LAY.stage; $('#lPoi').checked=!!LAY.poi; $('#lCamp').checked=!!LAY.camp;
 map.on('load',()=>setTimeout(()=>{ for(const [k,id] of [['blm','lBlm'],['tma','lTma'],['own','lOwn']]) if(LAY[k]){ $('#'+id).checked=true; $('#'+id).dispatchEvent(new Event('change')); } },1500));
 $('#btnMenu').onclick=()=>{ $('#menu').classList.remove('hidden'); refreshStore(); trackInfo(); };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{ const id=b.dataset.close; if(id==='card') closeCard(); else $('#'+id).classList.add('hidden'); });
@@ -553,4 +563,47 @@ if('serviceWorker' in navigator){
   // when a new version takes over, reload once so the new code is running
   navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(hadCtrl && !window.__reloaded){ window.__reloaded=true; location.reload(); } });
 }
+
+/* ---------- points of interest, riding areas & staging ---------- */
+const POIK={area:['Riding area','#e8590c','A'],staging:['OHV staging','#f08c00','S'],falls:['Waterfall','#1c7ed6','W'],nature:['Natural feature','#2b8a3e','N'],
+  history:['Historic site','#7048e8','H'],lookout:['Fire lookout','#c92a2a','L'],view:['Viewpoint / interpretive','#0b7285','V'],camp:['Campground','#5c940d','C']};
+function addPoiLayers(){
+  map.addSource('poi',{type:'geojson',data:'data/poi.geojson'});
+  const col=['match',['get','k']]; for(const [k,v] of Object.entries(POIK)) col.push(k,v[1]); col.push('#555');
+  const let_=['match',['get','k']]; for(const [k,v] of Object.entries(POIK)) let_.push(k,v[2]); let_.push('?');
+  map.addLayer({id:'poi',type:'circle',source:'poi',paint:{'circle-color':col,'circle-radius':['interpolate',['linear'],['zoom'],6,['match',['get','k'],'area',6,3.5],11,['match',['get','k'],'area',11,8],15,12],
+    'circle-stroke-color':'#fff','circle-stroke-width':1.5}});
+  map.addLayer({id:'poi-letter',type:'symbol',source:'poi',minzoom:9.5,layout:{'text-field':let_,'text-font':['Open Sans Semibold'],'text-size':11,'text-allow-overlap':true},paint:{'text-color':'#fff'}});
+  map.addLayer({id:'poi-name',type:'symbol',source:'poi',minzoom:11,layout:{'text-field':['get','n'],'text-font':['Open Sans Semibold'],'text-size':12,'text-offset':[0,1.3],'text-anchor':'top','text-max-width':10,'text-optional':true},
+    paint:{'text-color':'#1b1b1b','text-halo-color':'#fff','text-halo-width':1.6}});
+  poiFilter();
+}
+function poiFilter(){
+  if(!map.getLayer('poi')) return;
+  const ks=[]; if($('#lStage').checked) ks.push('area','staging'); if($('#lPoi').checked) ks.push('falls','nature','history','lookout','view'); if($('#lCamp').checked) ks.push('camp');
+  const f=['in',['get','k'],['literal',ks]]; ['poi','poi-letter','poi-name'].forEach(l=>map.setFilter(l,f));
+}
+function showPoi(f){
+  closeCard(); let p=f.properties; for(const k of ['links','also']) if(typeof p[k]==='string'){ try{ p[k]=JSON.parse(p[k]); }catch(e){} }
+  const [label,col]=POIK[p.k]||['Place','#555'];
+  const c=f.geometry.coordinates, ll={lng:c[0],lat:c[1]};
+  $('#cKind').textContent=label+(p.type&&p.k!=='area'?' · '+p.type:''); $('#cKind').style.setProperty('--k',col);
+  $('#cName').textContent=p.n; const t=$('#cToday'); t.textContent=''; t.className='today';
+  if(p.k==='staging' && (p.camp===true||p.camp==='true'||p.toilet===true||p.toilet==='true')){ t.textContent=[ (p.camp===true||p.camp==='true')?'Camping':'' , (p.toilet===true||p.toilet==='true')?'Toilet':'' ].filter(Boolean).join(' · '); t.className='today open'; }
+  $('#cDesc').textContent=p.desc|| (p.area?`Staging area for ${p.area}.`:'') || (p.place||'');
+  const box=$('#cSheets'); box.innerHTML='';
+  const dl=document.createElement('dl'); dl.className='pinfo';
+  for(const [k,lab] of [['classes','ATV classes'],['diff','Trail difficulty'],['season','Season'],['sound','Sound limit'],['req','Other requirements'],['act','Activity'],['dir','Getting there'],['contact','Contact'],['place','Location']]){
+    if(p[k]){ dl.appendChild(el('dt','',lab)); dl.appendChild(el('dd','',String(p[k]))); } }
+  if(dl.children.length) box.appendChild(dl);
+  const btns=el('div','row');
+  const nav=el('a','btn','Directions'); nav.href=`https://www.google.com/maps/dir/?api=1&destination=${c[1]},${c[0]}`; nav.target='_blank'; btns.appendChild(nav);
+  if(p.url){ const a=el('a','btn ghost',p.src==='Wikipedia'?'Wikipedia':'More info'); a.href=p.url; a.target='_blank'; btns.appendChild(a); }
+  for(const l of (Array.isArray(p.links)?p.links:[])){ if(!l.u||l.u===p.url) continue; const a=el('a','btn ghost',l.t||'Link'); a.href=l.u; a.target='_blank'; btns.appendChild(a); }
+  box.appendChild(btns);
+  $('#cSrc').textContent=`Source: ${p.src}${Array.isArray(p.also)&&p.also.length?' (also '+p.also.join(', ')+')':''}. ${c[1].toFixed(5)}, ${c[0].toFixed(5)}. Check access and route legality before riding there.`;
+  $('#card').classList.remove('hidden');
+  renderSpot(ll, box, {county:true, land:true});
+}
+window.showPoi=showPoi;
 }

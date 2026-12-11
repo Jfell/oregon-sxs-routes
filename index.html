@@ -35,6 +35,9 @@
 
 <div id="layers" class="hidden">
   <label><input type="checkbox" id="lNames"> Town &amp; road names <small>all roads and towns, plus our route names</small></label>
+  <label><input type="checkbox" id="lStage" checked> Riding areas &amp; staging <small>OPRD, Forest Service, BLM</small></label>
+  <label><input type="checkbox" id="lPoi"> Points of interest <small>waterfalls, geology, historic sites, lookouts, viewpoints</small></label>
+  <label><input type="checkbox" id="lCamp"> Campgrounds <small>Forest Service &amp; BLM</small></label>
   <label><input type="checkbox" id="lBlm"> BLM OHV areas <small>open / designated / closed</small></label>
   <label><input type="checkbox" id="lOwn"> Land ownership <small>private, timber co., tribal, state</small></label>
   <label><input type="checkbox" id="lTma"> Hunting &amp; winter closures <small>ODFW TMAs – solid purple = in effect today</small></label>
@@ -68,6 +71,7 @@
 <section id="menu" class="hidden">
   <button class="x" data-close="menu" aria-label="Close">×</button>
   <h3>Legend</h3>
+  <p class="small"><b>Map dots</b> (Layers): <span style="color:#e8590c">● A riding area</span> · <span style="color:#f08c00">● S staging</span> · <span style="color:#1c7ed6">● W waterfall</span> · <span style="color:#2b8a3e">● N natural feature</span> · <span style="color:#7048e8">● H historic</span> · <span style="color:#c92a2a">● L lookout</span> · <span style="color:#0b7285">● V viewpoint</span> · <span style="color:#5c940d">● C campground</span></p>
   <ul class="legend">
     <li><i style="--c:#0a63ff"></i>Rideable yearlong (FS road open to all vehicles, BLM route, county gravel across BLM)</li>
     <li><i style="--c:#ff8a00"></i>Seasonal – open today</li>

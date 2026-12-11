@@ -79,3 +79,7 @@ ul.links{margin:4px 0;padding-left:18px;font-size:15px}ul.links li{margin:6px 0}
 #layers label input{width:22px;height:22px;margin:0}
 #layers small{display:block;width:100%;padding-left:32px;font-weight:400;color:var(--mute);font-size:12px;margin-top:-4px}
 .spot .btn{margin:4px 6px 4px 0}
+
+.pinfo{margin:6px 0 10px;font-size:13px;display:grid;grid-template-columns:max-content 1fr;gap:3px 10px}
+.pinfo dt{font-weight:600;color:#555}.pinfo dd{margin:0}
+.row{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}

@@ -14,6 +14,10 @@ tap-to-drill-down: route → color-coded MVUM sheet at that spot → unmodified 
 - West of the Cascades, BLM roads often cross private timberland under right-of-way agreements without public access; cards say so.
 - Not included: 50-inch-max trails, paved roads, Gifford Pinchot / Payette (out of state), Siuslaw MVUM booklets (linked only via the forest site).
 
+## Riding areas, staging and points of interest
+- `data/poi.geojson` (built by poi/build_poi.py): 68 riding areas and 138 staging areas (OPRD rideATVoregon, USFS recreation sites, BLM recreation sites), 256 waterfalls, 114 natural features, 481 historic sites (ghost towns, NRHP rural sites, forts, archaeological sites), 98 fire lookouts, 245 viewpoints/interpretive sites, 744 campgrounds. Sources: OPRD, USFS EDW, BLM recreation services, Wikidata/Wikipedia, USGS GNIS, NPS National Register.
+- Town ATV streets: Lakeview (Town Ord. 854, PDF in pdf/), Sumpter (city streets + Sumpter Hwy ATV Highway Access Route MP 0–1.18), Lakeside business route.
+
 ## BLM documents layer
 Tap a BLM route (or, with “BLM areas” on, any spot) to see the BLM OHV designation there, the plan that set it, the field office's base plan, district alerts/closure orders and fire restrictions. Georeferenced official BLM area maps (Cline Buttes, Millican Valley, Christmas Valley Sand Dunes) open with the tapped spot pinned. Designation polygons: BLM Oregon OHV Designation Publication (statewide).
 
