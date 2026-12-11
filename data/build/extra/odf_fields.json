@@ -1,0 +1,894 @@
+{
+ "fields": [
+  {
+   "modelName": "OBJECTID",
+   "nullable": false,
+   "editable": false,
+   "defaultValue": null,
+   "domain": null,
+   "name": "OBJECTID",
+   "alias": "OBJECTID",
+   "type": "esriFieldTypeOID"
+  },
+  {
+   "modelName": "Official_Name",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": null,
+   "name": "Official_Name",
+   "length": 50,
+   "alias": "Official_Name",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "modelName": "Alt_Name",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": null,
+   "name": "Alt_Name",
+   "length": 50,
+   "alias": "Alt_Name",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "modelName": "Road_Num",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": null,
+   "name": "Road_Num",
+   "length": 25,
+   "alias": "Road_Num",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "modelName": "PDMclass",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": {
+    "splitPolicy": "esriSPTDuplicate",
+    "name": "PDMclass",
+    "description": "Protection map surface type code",
+    "type": "codedValue",
+    "codedValues": [
+     {
+      "code": "1",
+      "name": "Interstate"
+     },
+     {
+      "code": "2",
+      "name": "Federal or State highway"
+     },
+     {
+      "code": "3",
+      "name": "Paved"
+     },
+     {
+      "code": "4",
+      "name": "All weather"
+     },
+     {
+      "code": "5",
+      "name": "Dirt"
+     },
+     {
+      "code": "7",
+      "name": "City"
+     },
+     {
+      "code": "8",
+      "name": "Highway exit"
+     },
+     {
+      "code": "9",
+      "name": "Unknown Surface"
+     },
+     {
+      "code": "19",
+      "name": "Blocked"
+     },
+     {
+      "code": "14",
+      "name": "Mainline Rd"
+     },
+     {
+      "code": "15",
+      "name": "Old Road Bed-Not Drivable"
+     },
+     {
+      "code": "18",
+      "name": "Stub/driveway, less than 200ft"
+     },
+     {
+      "code": "77",
+      "name": "In UGB"
+     },
+     {
+      "code": "50",
+      "name": "Paved - Secondary Display"
+     },
+     {
+      "code": "101",
+      "name": "Digital Only - Interstate"
+     },
+     {
+      "code": "102",
+      "name": "Digital Only - Fed and State Hwy"
+     },
+     {
+      "code": "103",
+      "name": "Digital Only - Paved"
+     },
+     {
+      "code": "104",
+      "name": "Digital Only - All weather"
+     },
+     {
+      "code": "105",
+      "name": "Digital Only - Dirt/primitive"
+     },
+     {
+      "code": "107",
+      "name": "Digital Only - City Rd"
+     },
+     {
+      "code": "108",
+      "name": "Digital Only - Hwy Exit"
+     },
+     {
+      "code": "114",
+      "name": "Digital Only - Mainline Rd"
+     },
+     {
+      "code": "115",
+      "name": "Digital Only - old rd bed-not drivable"
+     },
+     {
+      "code": "118",
+      "name": "Digital Only - Stub/ Driveway"
+     },
+     {
+      "code": "119",
+      "name": "Digital Only - Blocked Road"
+     }
+    ],
+    "mergePolicy": "esriMPTDefaultValue"
+   },
+   "name": "PdmClass",
+   "length": 3,
+   "alias": "PDMclass",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "modelName": "PdmDisplay",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": null,
+   "name": "PdmDisplay",
+   "alias": "PdmDisplay",
+   "type": "esriFieldTypeDouble"
+  },
+  {
+   "modelName": "District",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": {
+    "splitPolicy": "esriSPTDuplicate",
+    "name": "odfDistrict",
+    "description": "District that manages feature",
+    "type": "codedValue",
+    "codedValues": [
+     {
+      "code": "Astoria",
+      "name": "Astoria"
+     },
+     {
+      "code": "Forest Grove",
+      "name": "Forest Grove"
+     },
+     {
+      "code": "Tillamook",
+      "name": "Tillamook"
+     },
+     {
+      "code": "West Oregon",
+      "name": "West Oregon"
+     },
+     {
+      "code": "Douglas FPA",
+      "name": "Douglas FPA"
+     },
+     {
+      "code": "Klamath-Lake",
+      "name": "Klamath-Lake"
+     },
+     {
+      "code": "North Cascade",
+      "name": "North Cascade"
+     },
+     {
+      "code": "Northeast Oregon",
+      "name": "Northeast Oregon"
+     },
+     {
+      "code": "South Cascade",
+      "name": "South Cascade"
+     },
+     {
+      "code": "Southwest Oregon",
+      "name": "Southwest Oregon"
+     },
+     {
+      "code": "Walker Range FPA",
+      "name": "Walker Range FPA"
+     },
+     {
+      "code": "Western Lane",
+      "name": "Western Lane"
+     },
+     {
+      "code": "CA",
+      "name": "CA"
+     },
+     {
+      "code": "WA",
+      "name": "WA"
+     },
+     {
+      "code": "ID",
+      "name": "ID"
+     },
+     {
+      "code": "OR- Off District",
+      "name": "OR-Off District"
+     },
+     {
+      "code": "Coos",
+      "name": "Coos"
+     },
+     {
+      "code": "Central Oregon",
+      "name": "Central Oregon"
+     }
+    ],
+    "mergePolicy": "esriMPTDefaultValue"
+   },
+   "name": "District",
+   "length": 20,
+   "alias": "District",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "modelName": "EditDate",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": null,
+   "name": "EditDate",
+   "length": 8,
+   "alias": "EditDate",
+   "type": "esriFieldTypeDate"
+  },
+  {
+   "modelName": "FEAT_SRC",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": {
+    "splitPolicy": "esriSPTDuplicate",
+    "name": "transRoadSource",
+    "description": "Source of line work",
+    "type": "codedValue",
+    "codedValues": [
+     {
+      "code": "SG",
+      "name": "Spencer Gross"
+     },
+     {
+      "code": "LIDAR",
+      "name": "LiDAR"
+     },
+     {
+      "code": "ORTHO",
+      "name": "Ortho photo"
+     },
+     {
+      "code": "GPS",
+      "name": "GPS"
+     },
+     {
+      "code": "AOP",
+      "name": "AOP"
+     },
+     {
+      "code": "TP",
+      "name": "Transportation Plan"
+     },
+     {
+      "code": "GTRN",
+      "name": "GTRN"
+     },
+     {
+      "code": "LO",
+      "name": "Land owner"
+     }
+    ],
+    "mergePolicy": "esriMPTDefaultValue"
+   },
+   "name": "Feat_SRC",
+   "length": 45,
+   "alias": "FEAT_SRC",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "modelName": "Feat_YR",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": null,
+   "name": "Feat_YR",
+   "alias": "Feat_YR",
+   "type": "esriFieldTypeSmallInteger"
+  },
+  {
+   "modelName": "SURFACE",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": {
+    "splitPolicy": "esriSPTDuplicate",
+    "name": "transRoadSurface",
+    "description": "Road Surface",
+    "type": "codedValue",
+    "codedValues": [
+     {
+      "code": "Paved",
+      "name": "Paved"
+     },
+     {
+      "code": "Surfaced",
+      "name": "Surfaced"
+     },
+     {
+      "code": "Unsurfaced",
+      "name": "Unsurfaced"
+     },
+     {
+      "code": "Unknown",
+      "name": "Unknown"
+     }
+    ],
+    "mergePolicy": "esriMPTDefaultValue"
+   },
+   "name": "Surface",
+   "length": 35,
+   "alias": "SURFACE",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "modelName": "STATUS",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": {
+    "splitPolicy": "esriSPTDuplicate",
+    "name": "transRoadStatus",
+    "description": "Status- blocked rds etc",
+    "type": "codedValue",
+    "codedValues": [
+     {
+      "code": "O",
+      "name": "Open"
+     },
+     {
+      "code": "B",
+      "name": "Blocked"
+     },
+     {
+      "code": "U",
+      "name": "Unknown"
+     },
+     {
+      "code": "V",
+      "name": "Vacated"
+     }
+    ],
+    "mergePolicy": "esriMPTDefaultValue"
+   },
+   "name": "Status",
+   "length": 16,
+   "alias": "STATUS",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "modelName": "OWNERSHIP",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": {
+    "splitPolicy": "esriSPTDuplicate",
+    "name": "transRoadOwnership",
+    "description": "Owner",
+    "type": "codedValue",
+    "codedValues": [
+     {
+      "code": "CNTY",
+      "name": "County"
+     },
+     {
+      "code": "PNI",
+      "name": "Private Non-industrial"
+     },
+     {
+      "code": "PI",
+      "name": "Private Industrial"
+     },
+     {
+      "code": "ODF",
+      "name": "Oregon Department of Forestry"
+     },
+     {
+      "code": "USFS",
+      "name": "US Forest Service"
+     },
+     {
+      "code": "BLM",
+      "name": "US Bureau of Land Management"
+     },
+     {
+      "code": "FED",
+      "name": "Federal"
+     },
+     {
+      "code": "STATE",
+      "name": "State"
+     },
+     {
+      "code": "CITY",
+      "name": "City"
+     },
+     {
+      "code": "OTHER",
+      "name": "Other"
+     },
+     {
+      "code": "U",
+      "name": "Unknown"
+     }
+    ],
+    "mergePolicy": "esriMPTDefaultValue"
+   },
+   "name": "Ownership",
+   "length": 50,
+   "alias": "OWNERSHIP",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "modelName": "CLASS",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": {
+    "splitPolicy": "esriSPTDuplicate",
+    "name": "transRoadClassification",
+    "description": "Classification_rds",
+    "type": "codedValue",
+    "codedValues": [
+     {
+      "code": "M",
+      "name": "Mainline"
+     },
+     {
+      "code": "C",
+      "name": "Collector"
+     },
+     {
+      "code": "S",
+      "name": "Spur"
+     },
+     {
+      "code": "A",
+      "name": "Administrative"
+     },
+     {
+      "code": "U",
+      "name": "Unknown"
+     },
+     {
+      "code": "P",
+      "name": "Public"
+     },
+     {
+      "code": "D",
+      "name": "Driveway"
+     },
+     {
+      "code": "F",
+      "name": "Agriculture"
+     }
+    ],
+    "mergePolicy": "esriMPTDefaultValue"
+   },
+   "name": "Class",
+   "length": 20,
+   "alias": "CLASS",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "modelName": "SYS_ID",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": null,
+   "name": "SYS_ID",
+   "alias": "SYS_ID",
+   "type": "esriFieldTypeSmallInteger"
+  },
+  {
+   "modelName": "RTE_ID",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": null,
+   "name": "RTE_ID",
+   "length": 30,
+   "alias": "RTE_ID",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "modelName": "MGMT_UNIT",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": {
+    "splitPolicy": "esriSPTDuplicate",
+    "name": "transRoadManagementUnit",
+    "description": "Management Unit",
+    "type": "codedValue",
+    "codedValues": [
+     {
+      "code": 1,
+      "name": "1"
+     },
+     {
+      "code": 2,
+      "name": "2"
+     },
+     {
+      "code": 3,
+      "name": "3"
+     },
+     {
+      "code": 4,
+      "name": "4"
+     },
+     {
+      "code": 5,
+      "name": "5"
+     },
+     {
+      "code": 6,
+      "name": "6"
+     },
+     {
+      "code": 7,
+      "name": "7"
+     },
+     {
+      "code": 8,
+      "name": "8"
+     },
+     {
+      "code": 9,
+      "name": "9"
+     },
+     {
+      "code": 10,
+      "name": "10"
+     },
+     {
+      "code": 11,
+      "name": "11"
+     },
+     {
+      "code": 12,
+      "name": "12"
+     },
+     {
+      "code": 13,
+      "name": "13"
+     },
+     {
+      "code": 14,
+      "name": "14"
+     },
+     {
+      "code": 15,
+      "name": "15"
+     },
+     {
+      "code": 16,
+      "name": "16"
+     },
+     {
+      "code": 17,
+      "name": "17"
+     },
+     {
+      "code": 18,
+      "name": "18"
+     },
+     {
+      "code": 19,
+      "name": "19"
+     },
+     {
+      "code": 20,
+      "name": "20"
+     },
+     {
+      "code": 21,
+      "name": "21"
+     },
+     {
+      "code": 22,
+      "name": "22"
+     },
+     {
+      "code": 23,
+      "name": "23"
+     },
+     {
+      "code": 24,
+      "name": "24"
+     },
+     {
+      "code": 25,
+      "name": "25"
+     },
+     {
+      "code": 26,
+      "name": "26"
+     },
+     {
+      "code": 27,
+      "name": "27"
+     },
+     {
+      "code": 28,
+      "name": "28"
+     },
+     {
+      "code": 29,
+      "name": "29"
+     },
+     {
+      "code": 30,
+      "name": "30"
+     },
+     {
+      "code": 31,
+      "name": "31"
+     },
+     {
+      "code": 32,
+      "name": "32"
+     },
+     {
+      "code": 33,
+      "name": "33"
+     },
+     {
+      "code": 34,
+      "name": "34"
+     },
+     {
+      "code": 35,
+      "name": "35"
+     }
+    ],
+    "mergePolicy": "esriMPTDefaultValue"
+   },
+   "name": "Mgmt_Unit",
+   "alias": "MGMT_UNIT",
+   "type": "esriFieldTypeSmallInteger"
+  },
+  {
+   "modelName": "CONSTRAINED",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": {
+    "splitPolicy": "esriSPTDuplicate",
+    "name": "transRoadConstraint",
+    "description": "Constraint effecting road",
+    "type": "codedValue",
+    "codedValues": [
+     {
+      "code": "CR",
+      "name": "Curve radius"
+     },
+     {
+      "code": "G",
+      "name": "Grade"
+     },
+     {
+      "code": "RW",
+      "name": "Road Width"
+     },
+     {
+      "code": "CW",
+      "name": "Curve width"
+     },
+     {
+      "code": "GR",
+      "name": "Grade reversal"
+     },
+     {
+      "code": "S",
+      "name": "Seasonal"
+     },
+     {
+      "code": "W",
+      "name": "Sensitive"
+     }
+    ],
+    "mergePolicy": "esriMPTDefaultValue"
+   },
+   "name": "Constrained",
+   "length": 2,
+   "alias": "CONSTRAINED",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "modelName": "MAINTENANCE",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": {
+    "splitPolicy": "esriSPTDuplicate",
+    "name": "transRoadOwnership",
+    "description": "Owner",
+    "type": "codedValue",
+    "codedValues": [
+     {
+      "code": "CNTY",
+      "name": "County"
+     },
+     {
+      "code": "PNI",
+      "name": "Private Non-industrial"
+     },
+     {
+      "code": "PI",
+      "name": "Private Industrial"
+     },
+     {
+      "code": "ODF",
+      "name": "Oregon Department of Forestry"
+     },
+     {
+      "code": "USFS",
+      "name": "US Forest Service"
+     },
+     {
+      "code": "BLM",
+      "name": "US Bureau of Land Management"
+     },
+     {
+      "code": "FED",
+      "name": "Federal"
+     },
+     {
+      "code": "STATE",
+      "name": "State"
+     },
+     {
+      "code": "CITY",
+      "name": "City"
+     },
+     {
+      "code": "OTHER",
+      "name": "Other"
+     },
+     {
+      "code": "U",
+      "name": "Unknown"
+     }
+    ],
+    "mergePolicy": "esriMPTDefaultValue"
+   },
+   "name": "Maintenance",
+   "length": 50,
+   "alias": "MAINTENANCE",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "modelName": "Easement",
+   "nullable": true,
+   "editable": true,
+   "defaultValue": null,
+   "domain": null,
+   "name": "Easement",
+   "length": 50,
+   "alias": "Easement",
+   "type": "esriFieldTypeString"
+  },
+  {
+   "modelName": "GlobalID",
+   "nullable": false,
+   "editable": false,
+   "defaultValue": null,
+   "domain": null,
+   "name": "GlobalID",
+   "length": 38,
+   "alias": "GlobalID",
+   "type": "esriFieldTypeGlobalID"
+  },
+  {
+   "modelName": "Creator",
+   "nullable": true,
+   "editable": false,
+   "defaultValue": null,
+   "domain": null,
+   "name": "Creator",
+   "length": 50,
+   "alias": "Creator",
+   "type": "esriFieldTypeString",
+   "required": true
+  },
+  {
+   "modelName": "Creation_Date",
+   "nullable": true,
+   "editable": false,
+   "defaultValue": null,
+   "domain": null,
+   "name": "Creation_Date",
+   "length": 8,
+   "alias": "Creation_Date",
+   "type": "esriFieldTypeDate",
+   "required": true
+  },
+  {
+   "modelName": "Editor",
+   "nullable": true,
+   "editable": false,
+   "defaultValue": null,
+   "domain": null,
+   "name": "Editor",
+   "length": 50,
+   "alias": "Editor",
+   "type": "esriFieldTypeString",
+   "required": true
+  },
+  {
+   "modelName": "Last_Edit_Date",
+   "nullable": true,
+   "editable": false,
+   "defaultValue": null,
+   "domain": null,
+   "name": "Last_Edit_Date",
+   "length": 8,
+   "alias": "Last_Edit_Date",
+   "type": "esriFieldTypeDate",
+   "required": true
+  },
+  {
+   "modelName": "Shape.STLength()",
+   "nullable": true,
+   "editable": false,
+   "defaultValue": null,
+   "domain": null,
+   "name": "Shape__Length",
+   "alias": "Shape.STLength()",
+   "type": "esriFieldTypeDouble",
+   "required": true
+  }
+ ],
+ "name": "Transportation_Statewide_Road"
+}
