@@ -136,7 +136,8 @@ async function showCard(f, ll){
     const rng = p.open ? 'Open '+p.open.map(r=>fmt(r[0])+'–'+fmt(r[1])).join(', ') : p.closed ? 'Closed '+p.closed.map(r=>fmt(r[0])+'–'+fmt(r[1])).join(', ') : 'Gated seasonally – dates not recorded by BLM';
     t.textContent = (st==='open'?'Open today. ':'Closed today. ')+rng; t.className='today '+(p.open||p.closed ? st : 'unk');
     if(!p.open && !p.closed) t.textContent='Gated seasonally – dates not recorded by BLM. Obey gate and signs.';
-  } else if(p.c==='nosxs'){ t.textContent='Not legal for SxS'; t.className='today closed'; }
+  } else if(p.c==='nosxs' && p.doc){ k.textContent='Closed to ATVs – Lake County Code 10.05.230'; t.textContent='Closed to ATVs (crossing allowed)'; t.className='today closed'; }
+  else if(p.c==='nosxs'){ t.textContent='Not legal for SxS'; t.className='today closed'; }
   else if(p.c==='county' && ['Lakeview','Sumpter','Lakeside'].includes(p.co)){ k.textContent = p.co==='Lakeside' ? 'Lakeside ATV business route' : (p.n||'').includes('access route') ? 'State highway – ATV Highway Access Route' : `Town of ${p.co} street – ATV-open by ordinance`; t.textContent='Open to ATVs – see town rules below'; t.className='today open'; }
   else if(p.c==='county'){ const cr=RULES.counties[p.co]||{}; t.textContent = cr.s==='all' ? 'Open to ATVs (all county roads)' : 'Open to ATVs – a few roads in this county are closed; obey signs'; t.className='today '+(cr.s==='all'?'open':'unk'); }
   else if(p.c==='nomvum'){ t.textContent='Open unless gated, signed or blocked – verify'; t.className='today unk'; }
@@ -145,7 +146,7 @@ async function showCard(f, ll){
   const box=$('#cSheets'); box.innerHTML='';
   $('#cSrc').textContent='';
   $('#card').classList.remove('hidden');
-  if(p.doc){ const a=el('a','btn','Town ordinance (official PDF)'); a.href=p.doc; a.target='_blank'; box.appendChild(a); }
+  if(p.doc){ const a=el('a','btn',p.doc.startsWith('http')?'County code (official)':'Town ordinance (official PDF)'); a.href=p.doc; a.target='_blank'; box.appendChild(a); }
   if(p.s==='CO'){ await renderSpot(ll, box, {county:true}); return; }
   if(p.s!=='FS'){ await renderBlm(ll, box); await renderSpot(ll, box, {}); return; }
   $('#cSrc').textContent='Finding this spot on the official MVUM…';

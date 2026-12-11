@@ -12,8 +12,12 @@
   },
   "Lake": {
    "s": "most",
-   "t": "Lake County Code ch. 10.05 (Ord. 104, 2014) opens most county roads to ATVs. A few high-traffic roads are closed (LCC 10.05.230) and an ATV operator permit is required (10.05.060). Obey road signs.",
+   "t": "Lake County Code ch. 10.05 (Ord. 104, 2014) opens most county roads to ATVs. Closed (LCC 10.05.230): Tunnel Hill Rd (1-13); Westside Rd (1-11) except between Stock Drive Ln and Tunnel Hill Rd; Buck Creek/Bear Flat Rd (4-10); Fort Rock Rd (5-10) from Hwy 31 to Buick's/11 Mile Corner; Christmas Valley Hwy/Wagon Tire Rd (5-14); Millican Rd 5-12C (5-12D stays open); Fossil Lake, Old Lake, Oil Dry and Frederick Butte Roads. Crossing a closed road is allowed. An ATV operator permit is required (10.05.060).",
    "links": [
+    {
+     "t": "LCC 10.05.230 \u2013 roads closed to ATVs",
+     "u": "https://lake.county.codes/LCC/10.05.230"
+    },
     {
      "t": "Lake County Code ch. 10.05 \u2013 ATVs",
      "u": "https://lake.county.codes/LCC/10.05"
@@ -23,7 +27,7 @@
      "u": "https://www.oregon.gov/oprd/ATV/Documents/ATV-Guide-2026_2027_web.pdf"
     }
    ],
-   "warn": "Lake County's list of closed roads is not in this app yet \u2013 those roads are still drawn as open. Check signs."
+   "warn": "Closed roads are drawn red. Fort Rock Rd's east end (Buick's / 11 Mile Corner) and the Millican Rd 5-12C/5-12D split are approximate \u2013 check signs."
   },
   "Baker": {
    "s": "most",
