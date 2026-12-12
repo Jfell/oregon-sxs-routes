@@ -35,6 +35,13 @@
 
 <div id="layers" class="hidden">
   <label><input type="checkbox" id="lNames"> Town &amp; road names <small>all roads and towns, plus our route names</small></label>
+  <div class="spurset">
+    <label for="spLen">Hide dead-end spurs shorter than</label>
+    <select id="spLen"><option value="0">Off – show all</option><option value="0.1">0.1 mi</option><option value="0.25">0.25 mi</option><option value="0.5">0.5 mi</option><option value="1">1 mi</option><option value="2">2 mi</option></select>
+    <label for="spZoom">when zoomed out; show every spur from zoom</label>
+    <select id="spZoom"><option value="12">12 (wider)</option><option value="13">13</option><option value="14">14 (closer)</option><option value="15">15 (closest)</option></select>
+    <small>Through roads and roads that connect at both ends always show.</small>
+  </div>
   <label><input type="checkbox" id="lPriv" checked> Private roads with no public right <small>checkerboard roads BLM can use but the public can't</small></label>
   <label><input type="checkbox" id="lStage" checked> Riding areas &amp; staging <small>OPRD, Forest Service, BLM</small></label>
   <label><input type="checkbox" id="lPoi"> Points of interest <small>waterfalls, geology, historic sites, lookouts, viewpoints</small></label>

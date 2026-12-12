@@ -91,3 +91,7 @@ ul.links{margin:4px 0;padding-left:18px;font-size:15px}ul.links li{margin:6px 0}
 .ilist .nm small{display:block;color:#666}
 .ilist button{border:1px solid #ccc;background:#fff;border-radius:8px;padding:4px 8px;font-size:13px}
 .ilist li.off .nm{opacity:.45}
+
+.spurset{display:grid;gap:4px;margin:4px 0 10px;padding:8px 10px;border:1px solid #0002;border-radius:10px;font-size:14px}
+.spurset select{font-size:15px;padding:4px;border-radius:8px}
+.spurset small{color:#666}

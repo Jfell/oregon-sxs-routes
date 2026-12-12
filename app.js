@@ -86,6 +86,7 @@ map.on('load', async ()=>{
   map.addLayer({id:'track',type:'line',source:'track',paint:{'line-color':'#111','line-width':3.5}});
   $('#oAllMb').textContent = Math.round(sheets.reduce((t,x)=>t+x.mb,0)+RIDX.tiles.reduce((t,x)=>t+x.mb/5,0));
   const upd=()=>{ const v=offlineSet(); $('#oPdfMb').textContent=Math.max(1,Math.round(v.mb)); }; map.on('moveend',upd); upd();
+  lastThr=-1; applySpur();
   map.on('moveend', loadTilesInView); await loadTilesInView();
 });
 /* ---------- route tiles: load the 1-degree files the view needs ---------- */
@@ -723,4 +724,23 @@ map.on('load', async ()=>{
   refreshImports();
 });
 window.importFile=importFile; window.refreshImports=refreshImports;
+
+/* ---------- hide short dead-end spurs when zoomed out ---------- */
+const SPUR=Object.assign({len:0.5,zoom:13}, store.get('spur',{}));
+$('#spLen').value=String(SPUR.len); $('#spZoom').value=String(SPUR.zoom);
+function spurThr(){ // metres; full threshold at zoom<=Z-2, fading to 0 at Z
+  if(!SPUR.len) return 0; const z=map.getZoom(), Z=+SPUR.zoom;
+  const f = z>=Z ? 0 : z<=Z-2 ? 1 : (Z-z)/2; return Math.round(SPUR.len*1609.34*f);
+}
+let lastThr=-1;
+function applySpur(){
+  const thr=spurThr(); if(thr===lastThr) return; lastThr=thr;
+  const keep = thr ? ['any',['==',['coalesce',['get','sp'],0],0],['>=',['get','sp'],thr]] : true;
+  const set=(id,base)=>{ if(map.getLayer(id)) map.setFilter(id, keep===true ? base : (base ? ['all',base,keep] : keep)); };
+  set('routes',['!=',['get','c'],'private']); set('routes-halo',['!=',['get','c'],'private']);
+  set('routes-private',['==',['get','c'],'private']); set('route-labels',null);
+}
+map.on('zoom', applySpur);
+$('#spLen').onchange=e=>{ SPUR.len=+e.target.value; store.set('spur',SPUR); lastThr=-1; applySpur(); };
+$('#spZoom').onchange=e=>{ SPUR.zoom=+e.target.value; store.set('spur',SPUR); lastThr=-1; applySpur(); };
 }

@@ -18,6 +18,10 @@ tap-to-drill-down: route → color-coded MVUM sheet at that spot → unmodified 
 - BLM GTRN roads on private land with `ACCESSRGHTS='ADMIN'` (BLM administrative right only, under reciprocal right-of-way agreements) are drawn thin brown: no public right to ride. Toggle in Layers. Built by cb/build_cb.py.
 - BLM-owned roads whose `ACCESSRGHTSCONTINUITY` is ADMIN_CONT/NONE_CONT carry an access note: the legal way in crosses private roads without public rights.
 
+## Spur filter
+- Every line has `sp` = length (m) of the dead-end spur chain it belongs to (0 = connects at both ends), from the endpoint network across all route tiles and county roads (spur/spurs.py; endpoints touching another line mid-segment count as junctions).
+- Layers → "Hide dead-end spurs shorter than" (Off, 0.1–2 mi; default 0.5) and "show every spur from zoom" (12–15; default 13). Full filter two zoom levels below that, fading out in between.
+
 ## Imported tracks
 - Menu → Imported tracks → Import file…: GPX (tracks, routes, waypoints), KML, KMZ (onX/Google Earth) and GeoJSON. Several files at once.
 - Stored on the device in IndexedDB (works offline, survives app updates); each track can be zoomed to, hidden or deleted.
