@@ -14,6 +14,10 @@ tap-to-drill-down: route → color-coded MVUM sheet at that spot → unmodified 
 - West of the Cascades, BLM roads often cross private timberland under right-of-way agreements without public access; cards say so.
 - Not included: 50-inch-max trails, paved roads, Gifford Pinchot / Payette (out of state), Siuslaw MVUM booklets (linked only via the forest site).
 
+## Checkerboard: private roads without public rights
+- BLM GTRN roads on private land with `ACCESSRGHTS='ADMIN'` (BLM administrative right only, under reciprocal right-of-way agreements) are drawn thin brown: no public right to ride. Toggle in Layers. Built by cb/build_cb.py.
+- BLM-owned roads whose `ACCESSRGHTSCONTINUITY` is ADMIN_CONT/NONE_CONT carry an access note: the legal way in crosses private roads without public rights.
+
 ## Imported tracks
 - Menu → Imported tracks → Import file…: GPX (tracks, routes, waypoints), KML, KMZ (onX/Google Earth) and GeoJSON. Several files at once.
 - Stored on the device in IndexedDB (works offline, survives app updates); each track can be zoomed to, hidden or deleted.

@@ -9,11 +9,12 @@ const TILE = {
 };
 let namesOn = store0('names', true);
 function store0(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } }
-const COLOR = {nomvum:'#00b8ff', county:'#00a3a3', ride:'#0a63ff', open:'#ff8a00', closed:'#8b8f94', nosxs:'#e0201b', wide:'#9b1dff', special:'#ff00c8'};
+const COLOR = {nomvum:'#00b8ff', county:'#00a3a3', ride:'#0a63ff', open:'#ff8a00', closed:'#8b8f94', nosxs:'#e0201b', wide:'#9b1dff', special:'#ff00c8', private:'#a1887f'};
 const KIND = {
   ride:['Rideable yearlong','#0a63ff'], seasonal:['Seasonal','#d97700'], nosxs:['NO SxS – highway-legal only','#e0201b'],
-  wide:['Trail over 50 in – check MVUM','#9b1dff'], county:['County road – ATV-open by ordinance','#00a3a3'], nomvum:['Open road – forest has no MVUM','#00b8ff'], special:['Special designation – check MVUM','#c0009a']
+  wide:['Trail over 50 in – check MVUM','#9b1dff'], county:['County road – ATV-open by ordinance','#00a3a3'], nomvum:['Open road – forest has no MVUM','#00b8ff'], special:['Special designation – check MVUM','#c0009a'], private:['Private road – no public right to ride','#8d6e63']
 };
+let LAYP = (()=>{ try{ const v=JSON.parse(localStorage.getItem('layers')||'{}'); return v.priv!==false; }catch(e){ return true; } })();
 let todayOn = true, sheets = [], routes = null, base = 'img', BLM = null, RULES = null, AREAS = null;
 const store = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
@@ -72,8 +73,9 @@ map.on('load', async ()=>{
   map.addLayer({id:'areas',type:'fill',source:'areas',layout:{visibility:'none'},paint:{'fill-color':['match',['get','k'],'Open','#18b84a','Limited to Designated','#ff9000','#e0201b'],'fill-opacity':0.22}});
   map.addLayer({id:'areas-edge',type:'line',source:'areas',layout:{visibility:'none'},paint:{'line-color':['match',['get','k'],'Open','#0d8a35','Limited to Designated','#c76d00','#b3261e'],'line-width':1.5}});
   map.addSource('routes',{type:'geojson',data:r,tolerance:0.2});
-  map.addLayer({id:'routes-halo',type:'line',source:'routes',paint:{'line-color':'#ffffff','line-opacity':0.55,'line-width':['interpolate',['linear'],['zoom'],9,2,14,6]}});
-  map.addLayer({id:'routes',type:'line',source:'routes',paint:{'line-color':lineColor(),'line-width':['interpolate',['linear'],['zoom'],9,1.4,14,4],'line-dasharray':[2.2,1.4]}});
+  map.addLayer({id:'routes-private',type:'line',source:'routes',minzoom:10.5,filter:['==',['get','c'],'private'],layout:{visibility:LAYP?'visible':'none'},paint:{'line-color':COLOR.private,'line-opacity':0.85,'line-width':['interpolate',['linear'],['zoom'],10.5,0.8,14,2.2]}});
+  map.addLayer({id:'routes-halo',type:'line',source:'routes',filter:['!=',['get','c'],'private'],paint:{'line-color':'#ffffff','line-opacity':0.55,'line-width':['interpolate',['linear'],['zoom'],9,2,14,6]}});
+  map.addLayer({id:'routes',type:'line',source:'routes',filter:['!=',['get','c'],'private'],paint:{'line-color':lineColor(),'line-width':['interpolate',['linear'],['zoom'],9,1.4,14,4],'line-dasharray':[2.2,1.4]}});
   map.addLayer({id:'sel',type:'line',source:'routes',filter:['==',['id'],-1],paint:{'line-color':'#ffe600','line-width':['interpolate',['linear'],['zoom'],9,5,14,10],'line-opacity':0.75}},'routes');
   map.addLayer({id:'route-labels',type:'symbol',source:'routes',minzoom:12.5,layout:{visibility:namesOn?'visible':'none',
     'symbol-placement':'line','text-field':['get','l'],'text-font':['Open Sans Semibold'],'text-size':['interpolate',['linear'],['zoom'],12.5,12,16,15],
@@ -107,7 +109,8 @@ map.on('click', e=>{
   const p=e.point, b=[[p.x-14,p.y-14],[p.x+14,p.y+14]];
   const ph = map.getLayer('poi') ? map.queryRenderedFeatures(b,{layers:['poi']}) : [];
   if(ph.length){ showPoi(ph[0]); return; }
-  const hits = map.queryRenderedFeatures(b,{layers:['routes']});
+  let hits = map.queryRenderedFeatures(b,{layers:['routes']});
+  if(!hits.length && map.getLayer('routes-private') && map.getLayoutProperty('routes-private','visibility')!=='none') hits = map.queryRenderedFeatures(b,{layers:['routes-private']});
   if(hits.length){ showCard(hits[0], e.lngLat); return; }
   if(!$('#card').classList.contains('hidden')){ closeCard(); return; }
   showAreaCard(e.lngLat);
@@ -136,7 +139,8 @@ async function showCard(f, ll){
     const rng = p.open ? 'Open '+p.open.map(r=>fmt(r[0])+'–'+fmt(r[1])).join(', ') : p.closed ? 'Closed '+p.closed.map(r=>fmt(r[0])+'–'+fmt(r[1])).join(', ') : 'Gated seasonally – dates not recorded by BLM';
     t.textContent = (st==='open'?'Open today. ':'Closed today. ')+rng; t.className='today '+(p.open||p.closed ? st : 'unk');
     if(!p.open && !p.closed) t.textContent='Gated seasonally – dates not recorded by BLM. Obey gate and signs.';
-  } else if(p.c==='nosxs' && p.doc){ k.textContent='Closed to ATVs – Lake County Code 10.05.230'; t.textContent='Closed to ATVs (crossing allowed)'; t.className='today closed'; }
+  } else if(p.c==='private'){ t.textContent='No public access – landowner permission needed'; t.className='today closed'; }
+  else if(p.c==='nosxs' && p.doc){ k.textContent='Closed to ATVs – Lake County Code 10.05.230'; t.textContent='Closed to ATVs (crossing allowed)'; t.className='today closed'; }
   else if(p.c==='nosxs'){ t.textContent='Not legal for SxS'; t.className='today closed'; }
   else if(p.c==='county' && ['Lakeview','Sumpter','Lakeside','John Day','Sweet Home'].includes(p.co)){ k.textContent = p.co==='Lakeside' ? 'Lakeside ATV business route' : (p.n||'').includes('access route') ? 'State highway – ATV Highway Access Route' : `Town of ${p.co} street – ATV-open by ordinance`; t.textContent='Open to ATVs – see town rules below'; t.className='today open'; }
   else if(p.c==='county'){ const cr=RULES.counties[p.co]||{}; t.textContent = cr.s==='all' ? 'Open to ATVs (all county roads)' : 'Open to ATVs – a few roads in this county are closed; obey signs'; t.className='today '+(cr.s==='all'?'open':'unk'); }
@@ -148,6 +152,7 @@ async function showCard(f, ll){
   $('#card').classList.remove('hidden');
   if(p.doc){ const a=el('a','btn',p.doc.startsWith('http')?'County code (official)':'Town ordinance (official PDF)'); a.href=p.doc; a.target='_blank'; box.appendChild(a); }
   if(p.s==='CO'){ await renderSpot(ll, box, {county:true}); return; }
+  if(p.c==='private'){ await renderSpot(ll, box, {land:true}); return; }
   if(p.s!=='FS'){ await renderBlm(ll, box); await renderSpot(ll, box, {}); return; }
   $('#cSrc').textContent='Finding this spot on the official MVUM…';
   const found = await sheetsAt(ll.lng, ll.lat, 'fs');
@@ -332,6 +337,7 @@ if(LAY.stage===undefined) LAY.stage=true;
 $('#lStage').onchange=e=>{ LAY.stage=e.target.checked; store.set('layers',LAY); poiFilter(); };
 $('#lPoi').onchange=e=>{ LAY.poi=e.target.checked; store.set('layers',LAY); poiFilter(); syncChip(); };
 $('#lCamp').onchange=e=>{ LAY.camp=e.target.checked; store.set('layers',LAY); poiFilter(); syncChip(); };
+$('#lPriv').checked=LAYP; $('#lPriv').onchange=e=>{ LAYP=LAY.priv=e.target.checked; store.set('layers',LAY); if(map.getLayer('routes-private')) map.setLayoutProperty('routes-private','visibility',LAYP?'visible':'none'); };
 $('#lStage').checked=LAY.stage; $('#lPoi').checked=!!LAY.poi; $('#lCamp').checked=!!LAY.camp;
 map.on('load',()=>setTimeout(()=>{ for(const [k,id] of [['blm','lBlm'],['tma','lTma'],['own','lOwn']]) if(LAY[k]){ $('#'+id).checked=true; $('#'+id).dispatchEvent(new Event('change')); } },1500));
 $('#btnMenu').onclick=()=>{ $('#menu').classList.remove('hidden'); refreshStore(); trackInfo(); };
