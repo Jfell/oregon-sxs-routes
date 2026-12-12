@@ -22,6 +22,8 @@ tap-to-drill-down: route → color-coded MVUM sheet at that spot → unmodified 
 - Every line has `sp` = length (m) of the dead-end spur chain it belongs to (0 = connects at both ends), from the endpoint network across all route tiles and county roads (spur/spurs.py; endpoints touching another line mid-segment count as junctions).
 - Layers → "Hide dead-end spurs shorter than" (Off, 0.1–2 mi; default 0.5) and "show every spur from zoom" (12–15; default 13). Full filter two zoom levels below that, fading out in between.
 
+- Layers → "Show non-SxS roads from zoom" (Always, 10–14; default 12): red highway-legal-only roads and brown private roads are hidden below that zoom.
+
 ## Imported tracks
 - Menu → Imported tracks → Import file…: GPX (tracks, routes, waypoints), KML, KMZ (onX/Google Earth) and GeoJSON. Several files at once.
 - Stored on the device in IndexedDB (works offline, survives app updates); each track can be zoomed to, hidden or deleted.

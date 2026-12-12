@@ -726,21 +726,23 @@ map.on('load', async ()=>{
 window.importFile=importFile; window.refreshImports=refreshImports;
 
 /* ---------- hide short dead-end spurs when zoomed out ---------- */
-const SPUR=Object.assign({len:0.5,zoom:13}, store.get('spur',{}));
-$('#spLen').value=String(SPUR.len); $('#spZoom').value=String(SPUR.zoom);
+const SPUR=Object.assign({len:0.5,zoom:13,ns:12}, store.get('spur',{}));
+$('#spLen').value=String(SPUR.len); $('#spNs').value=String(SPUR.ns); $('#spZoom').value=String(SPUR.zoom);
 function spurThr(){ // metres; full threshold at zoom<=Z-2, fading to 0 at Z
   if(!SPUR.len) return 0; const z=map.getZoom(), Z=+SPUR.zoom;
   const f = z>=Z ? 0 : z<=Z-2 ? 1 : (Z-z)/2; return Math.round(SPUR.len*1609.34*f);
 }
 let lastThr=-1;
 function applySpur(){
-  const thr=spurThr(); if(thr===lastThr) return; lastThr=thr;
-  const keep = thr ? ['any',['==',['coalesce',['get','sp'],0],0],['>=',['get','sp'],thr]] : true;
-  const set=(id,base)=>{ if(map.getLayer(id)) map.setFilter(id, keep===true ? base : (base ? ['all',base,keep] : keep)); };
+  const thr=spurThr(), ns = !SPUR.ns || map.getZoom()>=SPUR.ns, sig=thr+'|'+ns; if(sig===lastThr) return; lastThr=sig;
+  const keep = thr ? ['any',['==',['coalesce',['get','sp'],0],0],['>=',['get','sp'],thr]] : null;
+  const hideNo = ns ? null : ['!',['in',['get','c'],['literal',['nosxs','private']]]];
+  const set=(id,base)=>{ if(!map.getLayer(id)) return; const parts=[base,keep,hideNo].filter(Boolean); map.setFilter(id, parts.length===0?null:parts.length===1?parts[0]:['all',...parts]); };
   set('routes',['!=',['get','c'],'private']); set('routes-halo',['!=',['get','c'],'private']);
   set('routes-private',['==',['get','c'],'private']); set('route-labels',null);
 }
 map.on('zoom', applySpur);
 $('#spLen').onchange=e=>{ SPUR.len=+e.target.value; store.set('spur',SPUR); lastThr=-1; applySpur(); };
+$('#spNs').onchange=e=>{ SPUR.ns=+e.target.value; store.set('spur',SPUR); lastThr=-1; applySpur(); };
 $('#spZoom').onchange=e=>{ SPUR.zoom=+e.target.value; store.set('spur',SPUR); lastThr=-1; applySpur(); };
 }
