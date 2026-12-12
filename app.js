@@ -138,7 +138,7 @@ async function showCard(f, ll){
     if(!p.open && !p.closed) t.textContent='Gated seasonally – dates not recorded by BLM. Obey gate and signs.';
   } else if(p.c==='nosxs' && p.doc){ k.textContent='Closed to ATVs – Lake County Code 10.05.230'; t.textContent='Closed to ATVs (crossing allowed)'; t.className='today closed'; }
   else if(p.c==='nosxs'){ t.textContent='Not legal for SxS'; t.className='today closed'; }
-  else if(p.c==='county' && ['Lakeview','Sumpter','Lakeside'].includes(p.co)){ k.textContent = p.co==='Lakeside' ? 'Lakeside ATV business route' : (p.n||'').includes('access route') ? 'State highway – ATV Highway Access Route' : `Town of ${p.co} street – ATV-open by ordinance`; t.textContent='Open to ATVs – see town rules below'; t.className='today open'; }
+  else if(p.c==='county' && ['Lakeview','Sumpter','Lakeside','John Day','Sweet Home'].includes(p.co)){ k.textContent = p.co==='Lakeside' ? 'Lakeside ATV business route' : (p.n||'').includes('access route') ? 'State highway – ATV Highway Access Route' : `Town of ${p.co} street – ATV-open by ordinance`; t.textContent='Open to ATVs – see town rules below'; t.className='today open'; }
   else if(p.c==='county'){ const cr=RULES.counties[p.co]||{}; t.textContent = cr.s==='all' ? 'Open to ATVs (all county roads)' : 'Open to ATVs – a few roads in this county are closed; obey signs'; t.className='today '+(cr.s==='all'?'open':'unk'); }
   else if(p.c==='nomvum'){ t.textContent='Open unless gated, signed or blocked – verify'; t.className='today unk'; }
   else { t.textContent = p.c==='ride' ? 'Open today' : ''; t.className='today open'; }

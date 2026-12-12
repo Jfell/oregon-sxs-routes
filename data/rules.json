@@ -52,7 +52,7 @@
   "Umatilla": {
    "s": "some",
    "t": "Umatilla County Ord. 2025-08 (adopted Nov 2025) opens county roads east of OR 11, east of US 395 (Pendleton to Nye Junction) and south of OR 74 to Class I, II and IV ATVs: two-lane gravel county roads, paved county roads posted 40 mph or less, and county roads signed open. Not on CTUIR reservation roads or roads run by other agencies. Daylight only (half hour after sunrise to half hour before sunset), headlights and taillights on, 16+ with driver license, ATV permit sticker, spark arrestor, seat belts where fitted, no passengers under 5. Can be closed during burn bans.",
-   "warn": "West of OR 11 / US 395 or north of OR 74 the state rule applies. Roads aren't drawn here, so read the signs.",
+   "warn": "West of OR 11 / US 395 or north of OR 74 the state rule applies. County-owned roads in the open zone are drawn in teal, but paved ones posted over 40 mph are closed, so read the signs.",
    "links": [
     {
      "t": "Umatilla County Ordinance 2025-08 (PDF)",
@@ -378,7 +378,7 @@
   },
   "John Day": {
    "co": "Grant",
-   "t": "Ord. 13-156-01 (2013): city streets and alleys open to Class I, II (street-legal) and IV ATVs. Main St (US 26) and S Canyon Blvd (US 395) closed except to cross. Daylight only, 18+ with driver license, ATV permit, insurance, belts on, helmets for passengers under 18. Streets not drawn here.",
+   "t": "Ord. 13-156-01 (2013): city streets and alleys open to Class I, II (street-legal) and IV ATVs. Main St (US 26) and S Canyon Blvd (US 395) closed except to cross. Daylight only, 18+ with driver license, ATV permit, insurance, belts on, helmets for passengers under 18.",
    "links": [
     {
      "t": "John Day ATV Ordinance 13-156-01 (PDF)",
