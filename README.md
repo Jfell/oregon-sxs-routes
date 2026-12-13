@@ -19,7 +19,7 @@ tap-to-drill-down: route → color-coded MVUM sheet at that spot → unmodified 
 - BLM-owned roads whose `ACCESSRGHTSCONTINUITY` is ADMIN_CONT/NONE_CONT carry an access note: the legal way in crosses private roads without public rights.
 
 ## Spur filter
-- Every line has `sp` = length (m) of the dead-end spur chain it belongs to (0 = connects at both ends), from the endpoint network across all route tiles and county roads (spur/spurs.py; endpoints touching another line mid-segment count as junctions).
+- Every line has `sp` = length (m) of the dead-end spur chain it belongs to (0 = connects at both ends), from the endpoint network across all route tiles and county roads (spur/spurs.py; lines are split wherever another road joins them partway along, so only the true dead-end stub counts as a spur).
 - Layers → "Hide dead-end spurs shorter than" (Off, 0.1–2 mi; default 0.5) and "show every spur from zoom" (12–15; default 13). Full filter two zoom levels below that, fading out in between.
 
 - Layers → "Show non-SxS roads from zoom" (Always, 10–14; default 12): red highway-legal-only roads and brown private roads are hidden below that zoom.
