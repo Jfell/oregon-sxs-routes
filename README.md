@@ -24,6 +24,10 @@ tap-to-drill-down: route → color-coded MVUM sheet at that spot → unmodified 
 
 - Layers → "Show non-SxS roads from zoom" (Always, 10–14; default 12): red highway-legal-only roads and brown private roads are hidden below that zoom.
 
+## Private roads (unposted) and personal marks
+- Private admin-only roads draw light tan dashed and aren't hidden by the non-SxS zoom rule. Their card explains the legal position (no public right; unposted/ungated roads and ORS 164.205 "open to the public"; State v. Hinton; ORS 821.310 treble damages).
+- "Mark as known open (my note)" saves a note for that road in IndexedDB (store `marks`) on this device only; marked roads draw purple dashed and show the note on their card.
+
 ## Imported tracks
 - Menu → Imported tracks → Import file…: GPX (tracks, routes, waypoints), KML, KMZ (onX/Google Earth) and GeoJSON. Several files at once.
 - Stored on the device in IndexedDB (works offline, survives app updates); each track can be zoomed to, hidden or deleted.

@@ -9,10 +9,10 @@ const TILE = {
 };
 let namesOn = store0('names', true);
 function store0(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } }
-const COLOR = {nomvum:'#00b8ff', county:'#00a3a3', ride:'#0a63ff', open:'#ff8a00', closed:'#8b8f94', nosxs:'#e0201b', wide:'#9b1dff', special:'#ff00c8', private:'#a1887f'};
+const COLOR = {nomvum:'#00b8ff', county:'#00a3a3', ride:'#0a63ff', open:'#ff8a00', closed:'#8b8f94', nosxs:'#e0201b', wide:'#9b1dff', special:'#ff00c8', private:'#e0b77a'};
 const KIND = {
   ride:['Rideable yearlong','#0a63ff'], seasonal:['Seasonal','#d97700'], nosxs:['NO SxS – highway-legal only','#e0201b'],
-  wide:['Trail over 50 in – check MVUM','#9b1dff'], county:['County road – ATV-open by ordinance','#00a3a3'], nomvum:['Open road – forest has no MVUM','#00b8ff'], special:['Special designation – check MVUM','#c0009a'], private:['Private road – no public right to ride','#8d6e63']
+  wide:['Trail over 50 in – check MVUM','#9b1dff'], county:['County road – ATV-open by ordinance','#00a3a3'], nomvum:['Open road – forest has no MVUM','#00b8ff'], special:['Special designation – check MVUM','#c0009a'], private:['Private road – no public right (unposted roads: see note)','#b8864b']
 };
 let LAYP = (()=>{ try{ const v=JSON.parse(localStorage.getItem('layers')||'{}'); return v.priv!==false; }catch(e){ return true; } })();
 let todayOn = true, sheets = [], routes = null, base = 'img', BLM = null, RULES = null, AREAS = null;
@@ -73,7 +73,11 @@ map.on('load', async ()=>{
   map.addLayer({id:'areas',type:'fill',source:'areas',layout:{visibility:'none'},paint:{'fill-color':['match',['get','k'],'Open','#18b84a','Limited to Designated','#ff9000','#e0201b'],'fill-opacity':0.22}});
   map.addLayer({id:'areas-edge',type:'line',source:'areas',layout:{visibility:'none'},paint:{'line-color':['match',['get','k'],'Open','#0d8a35','Limited to Designated','#c76d00','#b3261e'],'line-width':1.5}});
   map.addSource('routes',{type:'geojson',data:r,tolerance:0.2});
-  map.addLayer({id:'routes-private',type:'line',source:'routes',minzoom:10.5,filter:['==',['get','c'],'private'],layout:{visibility:LAYP?'visible':'none'},paint:{'line-color':COLOR.private,'line-opacity':0.85,'line-width':['interpolate',['linear'],['zoom'],10.5,0.8,14,2.2]}});
+  map.addLayer({id:'routes-private',type:'line',source:'routes',minzoom:10.5,filter:['==',['get','c'],'private'],layout:{visibility:LAYP?'visible':'none'},paint:{'line-color':COLOR.private,'line-opacity':0.9,'line-dasharray':[2,1.5],'line-width':['interpolate',['linear'],['zoom'],10.5,1,14,2.6]}});
+  map.addSource('marks',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'marks-halo',type:'line',source:'marks',paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],10,3,14,6],'line-opacity':0.8}});
+  map.addLayer({id:'marks',type:'line',source:'marks',paint:{'line-color':'#9c27b0','line-dasharray':[2,1],'line-width':['interpolate',['linear'],['zoom'],10,1.6,14,3.4]}});
+  loadMarks();
   map.addLayer({id:'routes-halo',type:'line',source:'routes',filter:['!=',['get','c'],'private'],paint:{'line-color':'#ffffff','line-opacity':0.55,'line-width':['interpolate',['linear'],['zoom'],9,2,14,6]}});
   map.addLayer({id:'routes',type:'line',source:'routes',filter:['!=',['get','c'],'private'],paint:{'line-color':lineColor(),'line-width':['interpolate',['linear'],['zoom'],9,1.4,14,4],'line-dasharray':[2.2,1.4]}});
   map.addLayer({id:'sel',type:'line',source:'routes',filter:['==',['id'],-1],paint:{'line-color':'#ffe600','line-width':['interpolate',['linear'],['zoom'],9,5,14,10],'line-opacity':0.75}},'routes');
@@ -111,6 +115,7 @@ map.on('click', e=>{
   const ph = map.getLayer('poi') ? map.queryRenderedFeatures(b,{layers:['poi']}) : [];
   if(ph.length){ showPoi(ph[0]); return; }
   let hits = map.queryRenderedFeatures(b,{layers:['routes']});
+  if(!hits.length && map.getLayer('marks')){ const mh=map.queryRenderedFeatures(b,{layers:['marks']}); if(mh.length){ const m=MARKS.find(x=>x.id===mh[0].properties.id); if(m){ showCard({id:-1,properties:m.props,geometry:m.geom}, e.lngLat); return; } } }
   if(!hits.length && map.getLayer('routes-private') && map.getLayoutProperty('routes-private','visibility')!=='none') hits = map.queryRenderedFeatures(b,{layers:['routes-private']});
   if(hits.length){ showCard(hits[0], e.lngLat); return; }
   if(!$('#card').classList.contains('hidden')){ closeCard(); return; }
@@ -147,13 +152,13 @@ async function showCard(f, ll){
   else if(p.c==='county'){ const cr=RULES.counties[p.co]||{}; t.textContent = cr.s==='all' ? 'Open to ATVs (all county roads)' : 'Open to ATVs – a few roads in this county are closed; obey signs'; t.className='today '+(cr.s==='all'?'open':'unk'); }
   else if(p.c==='nomvum'){ t.textContent='Open unless gated, signed or blocked – verify'; t.className='today unk'; }
   else { t.textContent = p.c==='ride' ? 'Open today' : ''; t.className='today open'; }
-  $('#cDesc').textContent = p.d;
+  $('#cDesc').textContent = p.c==='private' ? '' : p.d;
   const box=$('#cSheets'); box.innerHTML='';
   $('#cSrc').textContent='';
   $('#card').classList.remove('hidden');
   if(p.doc){ const a=el('a','btn',p.doc.startsWith('http')?'County code (official)':'Town ordinance (official PDF)'); a.href=p.doc; a.target='_blank'; box.appendChild(a); }
   if(p.s==='CO'){ await renderSpot(ll, box, {county:true}); return; }
-  if(p.c==='private'){ await renderSpot(ll, box, {land:true}); return; }
+  if(p.c==='private'){ privateNote(f, box); await renderSpot(ll, box, {land:true}); return; }
   if(p.s!=='FS'){ await renderBlm(ll, box); await renderSpot(ll, box, {}); return; }
   $('#cSrc').textContent='Finding this spot on the official MVUM…';
   const found = await sheetsAt(ll.lng, ll.lat, 'fs');
@@ -619,8 +624,8 @@ window.showPoi=showPoi;
 
 /* ---------- imported tracks (GPX / KML / KMZ / GeoJSON), kept in IndexedDB ---------- */
 const IDB={ db:null,
-  open(){ return this.db||(this.db=new Promise((ok,no)=>{ const r=indexedDB.open('sxs-imports',1); r.onupgradeneeded=()=>r.result.createObjectStore('tracks',{keyPath:'id'}); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); })); },
-  async tx(mode,fn){ const db=await this.open(); return new Promise((ok,no)=>{ const t=db.transaction('tracks',mode), st=t.objectStore('tracks'); const r=fn(st); t.oncomplete=()=>ok(r&&r.result); t.onerror=()=>no(t.error); }); },
+  open(){ return this.db||(this.db=new Promise((ok,no)=>{ const r=indexedDB.open('sxs-imports',2); r.onupgradeneeded=()=>{ const d=r.result; if(!d.objectStoreNames.contains('tracks')) d.createObjectStore('tracks',{keyPath:'id'}); if(!d.objectStoreNames.contains('marks')) d.createObjectStore('marks',{keyPath:'id'}); }; r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); })); },
+  async tx(mode,fn,store='tracks'){ const db=await this.open(); return new Promise((ok,no)=>{ const t=db.transaction(store,mode), st=t.objectStore(store); const r=fn(st); t.oncomplete=()=>ok(r&&r.result); t.onerror=()=>no(t.error); }); },
   all(){ return this.tx('readonly',s=>s.getAll()); }, put(o){ return this.tx('readwrite',s=>s.put(o)); }, del(id){ return this.tx('readwrite',s=>s.delete(id)); } };
 const ICOL=['#e6007e','#00b3a4','#ff6d00','#6a1b9a','#2e7d32','#c62828','#0277bd','#795548'];
 let IMPORTS=[];
@@ -736,7 +741,7 @@ let lastThr=-1;
 function applySpur(){
   const thr=spurThr(), ns = !SPUR.ns || map.getZoom()>=SPUR.ns, sig=thr+'|'+ns; if(sig===lastThr) return; lastThr=sig;
   const keep = thr ? ['any',['==',['coalesce',['get','sp'],0],0],['>=',['get','sp'],thr]] : null;
-  const hideNo = ns ? null : ['!',['in',['get','c'],['literal',['nosxs','private']]]];
+  const hideNo = ns ? null : ['!',['in',['get','c'],['literal',['nosxs']]]];
   const set=(id,base)=>{ if(!map.getLayer(id)) return; const parts=[base,keep,hideNo].filter(Boolean); map.setFilter(id, parts.length===0?null:parts.length===1?parts[0]:['all',...parts]); };
   set('routes',['!=',['get','c'],'private']); set('routes-halo',['!=',['get','c'],'private']);
   set('routes-private',['==',['get','c'],'private']); set('route-labels',null);
@@ -745,4 +750,26 @@ map.on('zoom', applySpur);
 $('#spLen').onchange=e=>{ SPUR.len=+e.target.value; store.set('spur',SPUR); lastThr=-1; applySpur(); };
 $('#spNs').onchange=e=>{ SPUR.ns=+e.target.value; store.set('spur',SPUR); lastThr=-1; applySpur(); };
 $('#spZoom').onchange=e=>{ SPUR.zoom=+e.target.value; store.set('spur',SPUR); lastThr=-1; applySpur(); };
+
+/* ---------- private roads: legal note + personal "known open" marks (stored on this device only) ---------- */
+let MARKS=[];
+const markId=g=>{ const c=g.coordinates; const a=c[0], b=c[c.length-1]; return [a[0].toFixed(5),a[1].toFixed(5),b[0].toFixed(5),b[1].toFixed(5),c.length].join(','); };
+async function loadMarks(){ try{ MARKS=await IDB.tx('readonly',s=>s.getAll(),'marks')||[]; }catch(e){ MARKS=[]; } drawMarks(); }
+function drawMarks(){ const s=map.getSource('marks'); if(s) s.setData({type:'FeatureCollection',features:MARKS.map(m=>({type:'Feature',properties:{id:m.id},geometry:m.geom}))}); }
+function privateNote(f, box){
+  const p=f.properties, g=f.geometry, id=markId(g), m=MARKS.find(x=>x.id===id);
+  const d=el('div','pnote');
+  d.innerHTML=`<p><b>No public right of way.</b> The land is private and BLM's right-of-way here covers only its own traffic, so riding needs the owner's permission.</p>
+  <p><b>Unposted, ungated roads are a gray area.</b> Oregon criminal trespass applies only to land that isn't “open to the public”, which is judged by signs, gates, custom and past use (ORS 164.205). A long-ridden road with no signs or gates may count as open, so a citation is unlikely until you're told to leave or you pass a sign. But signs posted at the property's main entrances can count even where you came in (State v. Hinton, 2006).</p>
+  <p><b>It's still the owner's land.</b> They can close it any time or sue for trespass, and an ATV operator owes three times any damage to the property (ORS 821.310).</p>
+  <p><b>Lower-risk riding:</b> check the owner's recreation-access program (many timber companies allow motorized use outside fire season), obey fire-season (IFPL) closures, turn around at any sign or closed gate, and leave if asked.</p>`;
+  if(m){ const n=el('p','mnote',`Your note (${new Date(m.date).toLocaleDateString()}): ${m.note||'marked as known open'}`); d.appendChild(n); }
+  const row=el('div','row');
+  const bt=el('button','btn',m?'Edit my note':'Mark as known open (my note)');
+  bt.onclick=async()=>{ const note=prompt('Your note for this road (saved only on this phone) – e.g. "no signs or gates, ridden for years, Dec 2026":', m?m.note:''); if(note===null) return;
+    const rec={id,note,date:Date.now(),geom:g,props:Object.assign({},p)}; await IDB.tx('readwrite',s=>s.put(rec),'marks'); MARKS=MARKS.filter(x=>x.id!==id).concat([rec]); drawMarks(); toast('Saved on this phone – shown in purple'); closeCard(); };
+  row.appendChild(bt);
+  if(m){ const rm=el('button','btn ghost','Remove my mark'); rm.onclick=async()=>{ await IDB.tx('readwrite',s=>s.delete(id),'marks'); MARKS=MARKS.filter(x=>x.id!==id); drawMarks(); closeCard(); }; row.appendChild(rm); }
+  d.appendChild(row); box.appendChild(d);
+}
 }
