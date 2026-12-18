@@ -127,6 +127,7 @@ map.on('click', e=>{
   const p=e.point, b=[[p.x-14,p.y-14],[p.x+14,p.y+14]];
   const ph = map.getLayer('poi') ? map.queryRenderedFeatures(b,{layers:['poi']}) : [];
   if(ph.length){ showPoi(ph[0]); return; }
+  if(map.getLayer('imports')){ const ih=map.queryRenderedFeatures(b,{layers:['imports-pts','imports']}); if(ih.length){ showImport(ih[0], e.lngLat, b); return; } }
   if(map.getLayer('ov') && map.getLayoutProperty('ov','visibility')!=='none'){ const oh=map.queryRenderedFeatures(b,{layers:['ov']}); if(oh.length){ const q=oh[0].properties; toast(`${q.n} – ${q.km} km route. Zooming in for details…`,2500); map.easeTo({center:e.lngLat,zoom:Math.max(DETZ().ovOff+0.6,map.getZoom()+2)}); return; } }
   let hits = map.queryRenderedFeatures(b,{layers:['routes']});
   if(!hits.length && map.getLayer('marks')){ const mh=map.queryRenderedFeatures(b,{layers:['marks']}); if(mh.length){ const m=MARKS.find(x=>x.id===mh[0].properties.id); if(m){ showCard({id:-1,properties:m.props,geometry:m.geom}, e.lngLat); return; } } }
@@ -147,8 +148,8 @@ function shortName(p){
 }
 /* ---------- route card ---------- */
 let selected = null;
-function closeCard(){ $('#card').classList.add('hidden'); map.setFilter('sel',['==',['id'],-1]); selected=null; }
-async function showCard(f, ll){
+function closeCard(){ $('#cKind').style.color=''; $('#card').classList.add('hidden'); map.setFilter('sel',['==',['id'],-1]); if(map.getLayer('imports-sel')) map.setFilter('imports-sel',['==',['get','id'],'']); selected=null; }
+async function showCard(f, ll){ $('#cKind').style.color=''; if(map.getLayer('imports-sel')) map.setFilter('imports-sel',['==',['get','id'],'']);
   for(const k of ['open','closed','links']) if(typeof f.properties[k]==='string'){ try{ f.properties[k]=JSON.parse(f.properties[k]); }catch(e){} }
   const p = f.properties, st = status(p);
   selected = {f, ll};
@@ -741,15 +742,59 @@ async function importFile(file){
   }
   return out;
 }
-function importsGeo(){ const fs=[]; for(const t of IMPORTS) if(t.on) for(const f of t.feats) fs.push({type:'Feature',properties:{n:f.properties.n||'',t:t.name,col:t.color,id:t.id},geometry:f.geometry}); return {type:'FeatureCollection',features:fs}; }
+function importsGeo(){ const fs=[]; for(const t of IMPORTS) if(t.on) t.feats.forEach((f,i)=>fs.push({type:'Feature',properties:{n:f.properties.n||'',t:t.name,col:t.color,id:t.id,li:i},geometry:f.geometry})); return {type:'FeatureCollection',features:fs}; }
 // keep imported tracks above every route/overview layer (route layers can be added after these)
 // any layer added later (overlays, POIs, wilderness…) goes beneath the imported tracks
-{ const _add=map.addLayer.bind(map), TOP=new Set(['imports-halo','imports','imports-pts','imports-names','track','track-halo']);
-  map.addLayer=(l,before)=>{ if(!before&&!TOP.has(l.id)&&map.getLayer('imports-halo')) before='imports-halo'; return _add(l,before); }; }
-function raiseImports(){ for(const id of ['imports-halo','imports','imports-pts','imports-names','track']) if(map.getLayer(id)) map.moveLayer(id); }
+{ const _add=map.addLayer.bind(map), TOP=new Set(['imports-sel','imports-halo','imports','imports-pts','imports-names','track','track-halo']);
+  map.addLayer=(l,before)=>{ if(!before&&!TOP.has(l.id)&&map.getLayer('imports-sel')) before='imports-sel'; return _add(l,before); }; }
+function raiseImports(){ for(const id of ['imports-sel','imports-halo','imports','imports-pts','imports-names','track']) if(map.getLayer(id)) map.moveLayer(id); }
 function refreshImports(){ const s=map.getSource('imports'); if(s) s.setData(importsGeo()); renderImportList(); }
 function bboxOf(t){ let b=[180,90,-180,-90]; for(const f of t.feats){ const cs=f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.coordinates; for(const c of cs){ b[0]=Math.min(b[0],c[0]); b[1]=Math.min(b[1],c[1]); b[2]=Math.max(b[2],c[0]); b[3]=Math.max(b[3],c[1]); } } return b; }
 function zoomTo(t){ const b=bboxOf(t); $('#menu').classList.add('hidden'); map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:60,maxZoom:15}); }
+/* ---------- tap an imported track / waypoint ---------- */
+function nearestAlong(coords, ll){ // miles from start to the vertex nearest the tap, total miles
+  let best=1e9, at=0, run=0, tot=0;
+  for(let i=0;i<coords.length;i++){ if(i){ const k=Math.cos(coords[i][1]*Math.PI/180); run+=Math.hypot((coords[i][0]-coords[i-1][0])*111320*k,(coords[i][1]-coords[i-1][1])*110540)/1609.34; }
+    const k=Math.cos(ll.lat*Math.PI/180), d=Math.hypot((coords[i][0]-ll.lng)*k,coords[i][1]-ll.lat); if(d<best){ best=d; at=run; } }
+  return [at,run];
+}
+function showImport(f, ll, box){
+  const t=IMPORTS.find(x=>x.id===f.properties.id); if(!t) return;
+  closeCard(); map.setFilter('imports-sel',['==',['get','id'],t.id]);
+  const isPt=f.geometry.type==='Point', p=f.properties;
+  $('#cKind').textContent=isPt?'Waypoint · imported':'Imported track'; $('#cKind').style.setProperty('--k',t.color==='#ffffff'?'#888':t.color);
+  { const h=t.color.replace('#',''), lum=(0.299*parseInt(h.slice(0,2),16)+0.587*parseInt(h.slice(2,4),16)+0.114*parseInt(h.slice(4,6),16)); $('#cKind').style.color=(t.color!=='#ffffff'&&lum>150)?'#111':''; }
+  $('#cName').textContent=isPt?(p.n||'Waypoint'):t.name;
+  const td=$('#cToday'); td.className='today'; td.textContent='';
+  $('#cDesc').textContent=isPt?`From “${t.name}”.`:'';
+  const bx=$('#cSheets'); bx.innerHTML='';
+  const dl=document.createElement('dl'); dl.className='pinfo';
+  const add=(k,v)=>{ if(v){ dl.appendChild(el('dt','',k)); dl.appendChild(el('dd','',v)); } };
+  if(isPt){ const c=f.geometry.coordinates; add('Coordinates',`${c[1].toFixed(5)}, ${c[0].toFixed(5)}`); }
+  else {
+    const full=t.feats[p.li]&&t.feats[p.li].geometry.type==='LineString'?t.feats[p.li]:t.feats.find(g=>g.geometry.type==='LineString');
+    if(full){ const [at,len]=nearestAlong(full.geometry.coordinates, ll);
+      td.textContent=`${at.toFixed(1)} mi from start · ${(len-at).toFixed(1)} mi to end`; td.className='today open';
+      if(t.lines>1) add('This line',`${p.n?p.n+' – ':''}${len.toFixed(1)} mi`); }
+    add('Total length',t.mi?t.mi.toFixed(1)+' mi':'');
+    add('Lines',t.lines>1?String(t.lines):''); add('Waypoints',t.pts?String(t.pts):'');
+    add('Tapped at',`${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)}`);
+  }
+  add('File',t.file); add('Imported',t.added?new Date(t.added).toLocaleDateString():'');
+  bx.appendChild(dl);
+  const row=el('div','row');
+  const z=el('button','btn','Zoom to track'); z.onclick=()=>zoomTo(t); row.appendChild(z);
+  if(isPt){ const c=f.geometry.coordinates; const nav=el('a','btn ghost','Directions'); nav.href=`https://www.google.com/maps/dir/?api=1&destination=${c[1]},${c[0]}`; nav.target='_blank'; row.appendChild(nav); }
+  // the route under the track is still reachable
+  const under=map.queryRenderedFeatures(box,{layers:['routes','routes-private','routes-fsclosed'].filter(id=>map.getLayer(id)&&map.getLayoutProperty(id,'visibility')!=='none')});
+  if(under.length){ const r=el('button','btn ghost','Route here: '+(shortName(under[0].properties)||'details')); r.onclick=()=>showCard(under[0], ll); row.appendChild(r); }
+  const rn=el('button','btn ghost','Rename'); rn.onclick=async()=>{ const n=prompt('Track name',t.name); if(n&&n.trim()){ t.name=n.trim(); await IDB.put(t); refreshImports(); showImport(f,ll,box); } }; row.appendChild(rn);
+  const h=el('button','btn ghost','Hide'); h.onclick=async()=>{ t.on=false; await IDB.put(t); refreshImports(); closeCard(); toast(`“${t.name}” hidden – show it again from ☰ › Imported tracks`); }; row.appendChild(h);
+  const d=el('button','btn ghost','Delete'); d.onclick=async()=>{ if(!confirm(`Delete "${t.name}" from this device?`)) return; await IDB.del(t.id); IMPORTS=IMPORTS.filter(x=>x!==t); refreshImports(); closeCard(); }; row.appendChild(d);
+  bx.appendChild(row);
+  $('#cSrc').textContent='Your imported file, stored only on this device.';
+  $('#card').classList.remove('hidden');
+}
 function renderImportList(){
   const ul=$('#iList'); if(!ul) return; ul.innerHTML='';
   if(!IMPORTS.length){ ul.appendChild(el('li','', 'No imported tracks.')); return; }
@@ -772,6 +817,7 @@ map.on('load', async ()=>{
   map.addSource('imports',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   const IW=['interpolate',['linear'],['zoom'],8,3,12,5,15,7];
   map.addLayer({id:'imports-halo',type:'line',source:'imports',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#111','line-width':['interpolate',['linear'],['zoom'],8,6,12,9,15,12],'line-opacity':0.9}});
+  map.addLayer({id:'imports-sel',type:'line',source:'imports',filter:['==',['get','id'],''],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],8,10,12,14,15,18],'line-opacity':0.55,'line-blur':2}});
   map.addLayer({id:'imports',type:'line',source:'imports',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','col'],'line-width':IW}});
   map.addLayer({id:'imports-pts',type:'circle',source:'imports',filter:['==',['geometry-type'],'Point'],paint:{'circle-color':['get','col'],'circle-radius':5,'circle-stroke-color':'#fff','circle-stroke-width':2}});
   map.addLayer({id:'imports-names',type:'symbol',source:'imports',filter:['==',['geometry-type'],'Point'],minzoom:11,layout:{'text-field':['get','n'],'text-font':['Open Sans Semibold'],'text-size':12,'text-offset':[0,1.1],'text-anchor':'top','text-optional':true},paint:{'text-color':'#222','text-halo-color':'#fff','text-halo-width':1.6}});
