@@ -121,6 +121,7 @@ async function loadTilesInView(){
 window.loadTilesInView=loadTilesInView;
 
 map.on('click', e=>{
+  if(Date.now()-swallowTap<700) return;  // that tap only closed a panel
   const p=e.point, b=[[p.x-14,p.y-14],[p.x+14,p.y+14]];
   const ph = map.getLayer('poi') ? map.queryRenderedFeatures(b,{layers:['poi']}) : [];
   if(ph.length){ showPoi(ph[0]); return; }
@@ -342,7 +343,17 @@ function setNames(on){ namesOn=on; try{ localStorage.setItem('names',JSON.string
   vis(['ref-roads','ref-places'], on && base==='img'); vis(['route-labels'], on); }
 $('#lNames').checked=namesOn; $('#lNames').onchange=e=>setNames(e.target.checked);
 map.on('load',()=>setNames(namesOn));
-$('#btnBlm').onclick=()=>$('#layers').classList.toggle('hidden');
+/* panels (Layers, ☰ menu): same behaviour – toggle with their button, × closes, tap outside closes */
+const PANELS={layers:'#btnBlm',menu:'#btnMenu'};
+let swallowTap=0;
+function openPanel(id){ for(const k in PANELS) if(k!==id) $('#'+k).classList.add('hidden'); $('#'+id).classList.remove('hidden'); if(id==='menu'){ refreshStore(); trackInfo(); } }
+function togglePanel(id){ if($('#'+id).classList.contains('hidden')) openPanel(id); else $('#'+id).classList.add('hidden'); }
+$('#btnBlm').onclick=()=>togglePanel('layers');
+document.addEventListener('pointerdown',e=>{
+  for(const [id,btn] of Object.entries(PANELS)){ const p=$('#'+id);
+    if(p.classList.contains('hidden') || p.contains(e.target) || $(btn).contains(e.target)) continue;
+    p.classList.add('hidden'); if(e.target.closest && e.target.closest('#map')) swallowTap=Date.now(); }
+},true);
 function vis(ids,on){ ids.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',on?'visible':'none')); }
 function syncChip(){ const any=['lBlm','lOwn','lTma','lPoi','lCamp','lWild'].some(i=>$('#'+i).checked); $('#btnBlm').classList.toggle('on',any); }
 const LAY=store.get('layers',{});
@@ -358,7 +369,7 @@ $('#lPriv').checked=LAYP; $('#lPriv').onchange=e=>{ LAYP=LAY.priv=e.target.check
 if(LAY.wild===undefined) LAY.wild=true; $('#lWild').checked=LAY.wild; $('#lWild').onchange=e=>{ LAY.wild=e.target.checked; store.set('layers',LAY); setWild(); syncChip(); };
 $('#lStage').checked=LAY.stage; $('#lPoi').checked=!!LAY.poi; $('#lCamp').checked=!!LAY.camp;
 map.on('load',()=>setTimeout(()=>{ for(const [k,id] of [['blm','lBlm'],['tma','lTma'],['own','lOwn']]) if(LAY[k]){ $('#'+id).checked=true; $('#'+id).dispatchEvent(new Event('change')); } },1500));
-$('#btnMenu').onclick=()=>{ $('#menu').classList.remove('hidden'); refreshStore(); trackInfo(); };
+$('#btnMenu').onclick=()=>togglePanel('menu');
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{ const id=b.dataset.close; if(id==='card') closeCard(); else $('#'+id).classList.add('hidden'); });
 
 

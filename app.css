@@ -99,3 +99,6 @@ ul.links{margin:4px 0;padding-left:18px;font-size:15px}ul.links li{margin:6px 0}
 .pnote{font-size:13px;line-height:1.4;margin:4px 0 8px}
 .pnote p{margin:0 0 6px}
 .pnote .mnote{background:#f3e5f5;border-left:3px solid #9c27b0;padding:6px 8px;border-radius:4px}
+
+.ptitle{margin:4px 48px 8px 0;font-size:17px}
+#layers .x{top:6px;right:6px}
