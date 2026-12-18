@@ -26,7 +26,7 @@ button{font:inherit;cursor:pointer}
 #status{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--st) + 70px);background:#111d;color:#fff;padding:8px 14px;border-radius:18px;font-size:14px;z-index:6;max-width:92vw;text-align:center}
 
 #card,#menu{position:fixed;left:8px;right:8px;bottom:calc(var(--sb) + 8px);max-width:520px;margin:0 auto;background:var(--paper);border-radius:16px;
-  padding:16px 18px 14px;box-shadow:0 6px 30px #0007;z-index:7;max-height:72vh;overflow:auto}
+  padding:16px 18px 14px;box-shadow:0 6px 30px #0007;z-index:7;max-height:min(72vh,calc(100dvh - var(--st) - 96px));overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #menu{max-width:560px}
 .x{position:absolute;top:8px;right:8px;width:40px;height:40px;border:0;border-radius:50%;background:#eef1f3;font-size:22px;line-height:1}
 .kind{font-size:13px;font-weight:700;color:#fff;display:inline-block;padding:3px 10px;border-radius:12px;background:var(--k,#555)}
@@ -74,7 +74,7 @@ ul.links{margin:4px 0;padding-left:18px;font-size:15px}ul.links li{margin:6px 0}
 .warn{background:#fff4d6;border-left:4px solid #e0a100;padding:6px 10px;border-radius:6px;font-size:14px!important}
 .note{font-size:14px!important;margin:6px 0!important}
 
-#layers{position:fixed;top:calc(var(--st) + 64px);right:10px;z-index:6;background:#fff;border-radius:14px;padding:10px 14px;box-shadow:0 6px 24px #0006;max-width:320px}
+#layers{position:fixed;top:calc(var(--st) + 64px);right:10px;z-index:6;background:#fff;border-radius:14px;padding:10px 14px calc(14px + var(--sb,0px));box-shadow:0 6px 24px #0006;max-width:320px;max-height:calc(100dvh - var(--st) - 64px - var(--sb,0px) - 16px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #layers label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:15px;font-weight:600;flex-wrap:wrap}
 #layers label input{width:22px;height:22px;margin:0}
 #layers small{display:block;width:100%;padding-left:32px;font-weight:400;color:var(--mute);font-size:12px;margin-top:-4px}

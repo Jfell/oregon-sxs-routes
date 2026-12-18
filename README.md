@@ -28,6 +28,10 @@ tap-to-drill-down: route → color-coded MVUM sheet at that spot → unmodified 
 - Private admin-only roads draw light tan dashed and aren't hidden by the non-SxS zoom rule. Their card explains the legal position (no public right; unposted/ungated roads and ORS 164.205 "open to the public"; State v. Hinton; ORS 821.310 treble damages).
 - "Mark as known open (my note)" saves a note for that road in IndexedDB (store `marks`) on this device only; marked roads draw purple dashed and show the note on their card.
 
+## Wilderness
+- `data/wilderness.geojson` (wild/build.py): Forest Service wilderness (EDW National Wilderness Areas) plus BLM wilderness and Wilderness Study Areas (BLM NLCS), clipped to Oregon. Solid dark red = wilderness, dashed orange = WSA. Spot-check card explains the rules. Layers toggle, on by default.
+- Layers panel and menu now scroll to the bottom on phones (height limited to the visible screen).
+
 ## Imported tracks
 - Menu → Imported tracks → Import file…: GPX (tracks, routes, waypoints), KML, KMZ (onX/Google Earth) and GeoJSON. Several files at once.
 - Stored on the device in IndexedDB (works offline, survives app updates); each track can be zoomed to, hidden or deleted.

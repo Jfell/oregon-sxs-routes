@@ -66,6 +66,12 @@ map.on('load', async ()=>{
   map.addLayer({id:'tma',type:'fill',source:'zones',layout:{visibility:'none'},paint:{'fill-color':'#7b1fa2','fill-opacity':['case',['==',['get','on'],1],0.28,0.04]}});
   map.addLayer({id:'tma-edge',type:'line',source:'zones',layout:{visibility:'none'},paint:{'line-color':'#6a1b9a','line-width':['case',['==',['get','on'],1],2.6,1.2],'line-dasharray':[3,2]}});
   map.addSource('own',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addSource('wild',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'wild',type:'fill',source:'wild',paint:{'fill-color':['match',['get','t'],'W','#b71c1c','#e65100'],'fill-opacity':['match',['get','t'],'W',0.16,0.10]}});
+  map.addLayer({id:'wild-edge',type:'line',source:'wild',filter:['==',['get','t'],'W'],paint:{'line-color':'#8e0000','line-opacity':0.9,'line-width':['interpolate',['linear'],['zoom'],7,1.2,12,2.6]}});
+  map.addLayer({id:'wsa-edge',type:'line',source:'wild',filter:['!=',['get','t'],'W'],paint:{'line-color':'#e65100','line-opacity':0.9,'line-dasharray':[3,2],'line-width':['interpolate',['linear'],['zoom'],7,1,12,2.2]}});
+  map.addLayer({id:'wild-name',type:'symbol',source:'wild',minzoom:8,layout:{'text-field':['get','n'],'text-font':['Open Sans Semibold'],'text-size':12,'symbol-placement':'point','text-max-width':8,'text-optional':true},paint:{'text-color':'#7f0000','text-halo-color':'#fff','text-halo-width':1.5}});
+  loadWild().then(d=>{ map.getSource('wild').setData(d); setWild(); });
   map.addLayer({id:'own',type:'fill',source:'own',layout:{visibility:'none'},paint:{'fill-color':['match',['get','k'],'v','#ff3b30','i','#ff9f0a','t','#a05a2c','s','#34c759','#8e8e93'],'fill-opacity':0.2}});
   map.addLayer({id:'own-edge',type:'line',source:'own',layout:{visibility:'none'},minzoom:10,paint:{'line-color':['match',['get','k'],'v','#c4261d','i','#c77600','t','#6e3b16','s','#1f8a3e','#636366'],'line-width':1}});
   prepFeats(r.features);
@@ -333,7 +339,7 @@ $('#lNames').checked=namesOn; $('#lNames').onchange=e=>setNames(e.target.checked
 map.on('load',()=>setNames(namesOn));
 $('#btnBlm').onclick=()=>$('#layers').classList.toggle('hidden');
 function vis(ids,on){ ids.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',on?'visible':'none')); }
-function syncChip(){ const any=['lBlm','lOwn','lTma','lPoi','lCamp'].some(i=>$('#'+i).checked); $('#btnBlm').classList.toggle('on',any); }
+function syncChip(){ const any=['lBlm','lOwn','lTma','lPoi','lCamp','lWild'].some(i=>$('#'+i).checked); $('#btnBlm').classList.toggle('on',any); }
 const LAY=store.get('layers',{});
 $('#lBlm').onchange=e=>{ vis(['areas','areas-edge'],e.target.checked); LAY.blm=e.target.checked; store.set('layers',LAY); syncChip(); };
 $('#lTma').onchange=e=>{ vis(['tma','tma-edge'],e.target.checked); LAY.tma=e.target.checked; store.set('layers',LAY); syncChip(); };
@@ -344,6 +350,7 @@ $('#lStage').onchange=e=>{ LAY.stage=e.target.checked; store.set('layers',LAY); 
 $('#lPoi').onchange=e=>{ LAY.poi=e.target.checked; store.set('layers',LAY); poiFilter(); syncChip(); };
 $('#lCamp').onchange=e=>{ LAY.camp=e.target.checked; store.set('layers',LAY); poiFilter(); syncChip(); };
 $('#lPriv').checked=LAYP; $('#lPriv').onchange=e=>{ LAYP=LAY.priv=e.target.checked; store.set('layers',LAY); if(map.getLayer('routes-private')) map.setLayoutProperty('routes-private','visibility',LAYP?'visible':'none'); };
+if(LAY.wild===undefined) LAY.wild=true; $('#lWild').checked=LAY.wild; $('#lWild').onchange=e=>{ LAY.wild=e.target.checked; store.set('layers',LAY); setWild(); syncChip(); };
 $('#lStage').checked=LAY.stage; $('#lPoi').checked=!!LAY.poi; $('#lCamp').checked=!!LAY.camp;
 map.on('load',()=>setTimeout(()=>{ for(const [k,id] of [['blm','lBlm'],['tma','lTma'],['own','lOwn']]) if(LAY[k]){ $('#'+id).checked=true; $('#'+id).dispatchEvent(new Event('change')); } },1500));
 $('#btnMenu').onclick=()=>{ $('#menu').classList.remove('hidden'); refreshStore(); trackInfo(); };
@@ -474,11 +481,23 @@ function polysAt(fc,lon,lat){ const out=[]; for(const f of fc.features){ const b
 function tmaRule(p){ return RULES.tma[p.a] || RULES.tma[p.n] || null; }
 function tmaToday(p){ const r=tmaRule(p); if(!r) return 'unknown'; if(r.p) return 'active'; if(r.r && r.r.some(x=>inRange(TODAY,x))) return 'active'; if(r.h) return 'season'; return 'inactive'; }
 let ownP=null;
+let wildP=null;
+function loadWild(){ if(!wildP) wildP=fetch('data/wilderness.geojson').then(r=>r.json()).then(d=>{ indexPolys(d); return d; }); return wildP; }
+function setWild(){ const v=$('#lWild').checked?'visible':'none'; for(const l of ['wild','wild-edge','wsa-edge','wild-name']) if(map.getLayer(l)) map.setLayoutProperty(l,'visibility',v); }
 function loadOwn(){ if(!ownP) ownP=fetch('data/ownership.geojson').then(r=>r.json()).then(d=>{ indexPolys(d); return d; }); return ownP; }
 async function renderSpot(ll, box, o){
   const lon=ll.lng, lat=ll.lat, here=polysAt(AREAS,lon,lat), wrap=el('div','spot');
   const tmas=here.filter(p=>p.t==='tma'), county=here.find(p=>p.t==='county'), forest=here.find(p=>p.t==='forest'), odf=here.find(p=>p.t==='odf');
   const extra=(await sheetsAt(lon,lat,'blm')).filter(m=>!m.s.id.startsWith('blm-'));
+  try{ const w=polysAt(await loadWild(),lon,lat);
+    for(const p of w){ const d=el('div','docs'); d.appendChild(el('div','lbl',p.t==='W'?'Wilderness':'Wilderness Study Area'));
+      const tag=el('div','dsg',p.n+' · '+p.ag); tag.dataset.k=p.t==='W'?'Closed':'Limited to Designated'; d.appendChild(tag);
+      d.appendChild(el('p',p.t==='W'?'warn':null, p.t==='W'
+        ? 'Designated wilderness: closed to all motor vehicles and mechanized transport (including bikes and carts) under the Wilderness Act. Roads and trails inside are for foot and horse travel only.'
+        : 'BLM manages this area to keep it eligible for wilderness. Motor vehicles only on routes BLM has designated or left open – no cross-country travel and no new routes. Check the BLM OHV designation and posted signs.'));
+      d.appendChild(linkList([{t:'Wilderness.net – about this area',u:'https://wilderness.net/visit-wilderness/?search='+encodeURIComponent(p.n)}]));
+      wrap.appendChild(d); }
+  }catch(e){}
   // closures / TMAs
   if(tmas.length){
     const d=el('div','docs'); d.appendChild(el('div','lbl','Hunting & wildlife road closures (ODFW)'));
@@ -549,7 +568,7 @@ function offlineSet(all){
   const hit=bb=>bb[0]<=E && bb[2]>=W && bb[1]<=N && bb[3]>=S;
   const sh=all?sheets:sheets.filter(s=>{ const xs=s.quad.map(q=>q[0]), ys=s.quad.map(q=>q[1]); return hit([Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]); });
   const tl=RIDX?(all?RIDX.tiles:RIDX.tiles.filter(t=>hit(t.b))):[];
-  const urls=sh.map(s=>s.pdf).concat(sh.map(s=>`sheets/${s.id}.json`), ['data/blm_units.geojson','data/ownership.geojson'], tl.map(t=>t.f)).map(u=>new URL(u,location.href).href);
+  const urls=sh.map(s=>s.pdf).concat(sh.map(s=>`sheets/${s.id}.json`), ['data/blm_units.geojson','data/ownership.geojson','data/wilderness.geojson'], tl.map(t=>t.f)).map(u=>new URL(u,location.href).href);
   return {urls, mb: sh.reduce((t,x)=>t+x.mb,0)+tl.reduce((t,x)=>t+x.mb/5,0)+3};
 }
 $('#oPdfs').onclick=()=>cacheUrls('mvum-pdfs', offlineSet(false).urls, 'Official maps & routes (this view)');
