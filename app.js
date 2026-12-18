@@ -9,11 +9,12 @@ const TILE = {
 };
 let namesOn = store0('names', true);
 function store0(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } }
-const COLOR = {nomvum:'#00b8ff', county:'#00a3a3', ride:'#0a63ff', open:'#ff8a00', closed:'#8b8f94', nosxs:'#e0201b', wide:'#9b1dff', special:'#ff00c8', private:'#e0b77a'};
+const COLOR = {nomvum:'#00b8ff', county:'#00a3a3', ride:'#0a63ff', open:'#ff8a00', closed:'#8b8f94', nosxs:'#e0201b', wide:'#9b1dff', special:'#ff00c8', private:'#e0b77a', fsclosed:'#f4f4f4'};
 const KIND = {
   ride:['Rideable yearlong','#0a63ff'], seasonal:['Seasonal','#d97700'], nosxs:['NO SxS – highway-legal only','#e0201b'],
-  wide:['Trail over 50 in – check MVUM','#9b1dff'], county:['County road – ATV-open by ordinance','#00a3a3'], nomvum:['Open road – forest has no MVUM','#00b8ff'], special:['Special designation – check MVUM','#c0009a'], private:['Private road – no public right (unposted roads: see note)','#b8864b']
+  wide:['Trail over 50 in – check MVUM','#9b1dff'], county:['County road – ATV-open by ordinance','#00a3a3'], nomvum:['Open road – forest has no MVUM','#00b8ff'], special:['Special designation – check MVUM','#c0009a'], private:['Private road – no public right (unposted roads: see note)','#b8864b'], fsclosed:['Closed Forest Service road – no motor vehicles','#6b6f74']
 };
+let LAYF = (()=>{ try{ const v=JSON.parse(localStorage.getItem('layers')||'{}'); return v.fsc!==false; }catch(e){ return true; } })();
 let LAYP = (()=>{ try{ const v=JSON.parse(localStorage.getItem('layers')||'{}'); return v.priv!==false; }catch(e){ return true; } })();
 let todayOn = true, sheets = [], routes = null, base = 'img', BLM = null, RULES = null, AREAS = null;
 const store = {
@@ -88,8 +89,9 @@ map.on('load', async ()=>{
   map.addLayer({id:'ov-halo',type:'line',source:'overview',paint:{'line-color':'#ffffff','line-opacity':0.5,'line-width':['interpolate',['linear'],['zoom'],5,['match',['get','mj'],2,2.4,1.4],9,['match',['get','mj'],2,4,3]]}});
   map.addLayer({id:'ov',type:'line',source:'overview',paint:{'line-color':lineColor(),'line-width':['interpolate',['linear'],['zoom'],5,['match',['get','mj'],2,1.6,0.8],9,['match',['get','mj'],2,2.6,1.6]]}});
   fetch('data/overview.geojson').then(r=>r.json()).then(d=>{ for(const f of d.features){ const p=f.properties; p.st=status(p); p.st0=p.c==='seasonal'?'open':p.c; } map.getSource('overview').setData(d); lastThr=-1; applySpur(); if(map.getZoom()<DETZ().tiles) toast('Showing long routes statewide – zoom in for every road',3000); }).catch(()=>{});
-  map.addLayer({id:'routes-halo',type:'line',source:'routes',filter:['!=',['get','c'],'private'],paint:{'line-color':'#ffffff','line-opacity':0.55,'line-width':['interpolate',['linear'],['zoom'],9,2,14,6]}});
-  map.addLayer({id:'routes',type:'line',source:'routes',filter:['!=',['get','c'],'private'],paint:{'line-color':lineColor(),'line-width':['interpolate',['linear'],['zoom'],9,1.4,14,4],'line-dasharray':[2.2,1.4]}});
+  map.addLayer({id:'routes-fsclosed',type:'line',source:'routes',minzoom:11.5,filter:['==',['get','c'],'fsclosed'],layout:{visibility:LAYF?'visible':'none'},paint:{'line-color':COLOR.fsclosed,'line-opacity':0.85,'line-dasharray':[0.6,1.6],'line-width':['interpolate',['linear'],['zoom'],11.5,1,15,2.6]}});
+  map.addLayer({id:'routes-halo',type:'line',source:'routes',filter:['!',['in',['get','c'],['literal',['private','fsclosed']]]],paint:{'line-color':'#ffffff','line-opacity':0.55,'line-width':['interpolate',['linear'],['zoom'],9,2,14,6]}});
+  map.addLayer({id:'routes',type:'line',source:'routes',filter:['!',['in',['get','c'],['literal',['private','fsclosed']]]],paint:{'line-color':lineColor(),'line-width':['interpolate',['linear'],['zoom'],9,1.4,14,4],'line-dasharray':[2.2,1.4]}});
   map.addLayer({id:'sel',type:'line',source:'routes',filter:['==',['id'],-1],paint:{'line-color':'#ffe600','line-width':['interpolate',['linear'],['zoom'],9,5,14,10],'line-opacity':0.75}},'routes');
   map.addLayer({id:'route-labels',type:'symbol',source:'routes',minzoom:12.5,layout:{visibility:namesOn?'visible':'none',
     'symbol-placement':'line','text-field':['get','l'],'text-font':['Open Sans Semibold'],'text-size':['interpolate',['linear'],['zoom'],12.5,12,16,15],
@@ -129,6 +131,7 @@ map.on('click', e=>{
   let hits = map.queryRenderedFeatures(b,{layers:['routes']});
   if(!hits.length && map.getLayer('marks')){ const mh=map.queryRenderedFeatures(b,{layers:['marks']}); if(mh.length){ const m=MARKS.find(x=>x.id===mh[0].properties.id); if(m){ showCard({id:-1,properties:m.props,geometry:m.geom}, e.lngLat); return; } } }
   if(!hits.length && map.getLayer('routes-private') && map.getLayoutProperty('routes-private','visibility')!=='none') hits = map.queryRenderedFeatures(b,{layers:['routes-private']});
+  if(!hits.length && map.getLayer('routes-fsclosed') && map.getLayoutProperty('routes-fsclosed','visibility')!=='none') hits = map.queryRenderedFeatures(b,{layers:['routes-fsclosed']});
   if(hits.length){ showCard(hits[0], e.lngLat); return; }
   if(!$('#card').classList.contains('hidden')){ closeCard(); return; }
   showAreaCard(e.lngLat);
@@ -158,6 +161,7 @@ async function showCard(f, ll){
     const rng = p.open ? 'Open '+p.open.map(r=>fmt(r[0])+'–'+fmt(r[1])).join(', ') : p.closed ? 'Closed '+p.closed.map(r=>fmt(r[0])+'–'+fmt(r[1])).join(', ') : 'Gated seasonally – dates not recorded by BLM';
     t.textContent = (st==='open'?'Open today. ':'Closed today. ')+rng; t.className='today '+(p.open||p.closed ? st : 'unk');
     if(!p.open && !p.closed) t.textContent='Gated seasonally – dates not recorded by BLM. Obey gate and signs.';
+  } else if(p.c==='fsclosed'){ t.textContent='Closed to all motor vehicles'; t.className='today closed';
   } else if(p.c==='private'){ t.textContent='No public access – landowner permission needed'; t.className='today closed'; }
   else if(p.c==='nosxs' && p.doc){ k.textContent='Closed to ATVs – Lake County Code 10.05.230'; t.textContent='Closed to ATVs (crossing allowed)'; t.className='today closed'; }
   else if(p.c==='nosxs'){ t.textContent='Not legal for SxS'; t.className='today closed'; }
@@ -172,6 +176,7 @@ async function showCard(f, ll){
   if(p.doc){ const a=el('a','btn',p.doc.startsWith('http')?'County code (official)':'Town ordinance (official PDF)'); a.href=p.doc; a.target='_blank'; box.appendChild(a); }
   if(p.s==='CO'){ await renderSpot(ll, box, {county:true}); return; }
   if(p.c==='private'){ privateNote(f, box); await renderSpot(ll, box, {land:true}); return; }
+  if(p.c==='fsclosed'){ await renderSpot(ll, box, {}); return; }
   if(p.s!=='FS'){ await renderBlm(ll, box); await renderSpot(ll, box, {}); return; }
   $('#cSrc').textContent='Finding this spot on the official MVUM…';
   const found = await sheetsAt(ll.lng, ll.lat, 'fs');
@@ -366,6 +371,7 @@ if(LAY.stage===undefined) LAY.stage=true;
 $('#lStage').onchange=e=>{ LAY.stage=e.target.checked; store.set('layers',LAY); poiFilter(); };
 $('#lPoi').onchange=e=>{ LAY.poi=e.target.checked; store.set('layers',LAY); poiFilter(); syncChip(); };
 $('#lCamp').onchange=e=>{ LAY.camp=e.target.checked; store.set('layers',LAY); poiFilter(); syncChip(); };
+$('#lFsc').checked=LAYF; $('#lFsc').onchange=e=>{ LAYF=LAY.fsc=e.target.checked; store.set('layers',LAY); lastThr=-1; applySpur(); };
 $('#lPriv').checked=LAYP; $('#lPriv').onchange=e=>{ LAYP=LAY.priv=e.target.checked; store.set('layers',LAY); lastThr=-1; applySpur(); };
 if(LAY.wild===undefined) LAY.wild=true; $('#lWild').checked=LAY.wild; $('#lWild').onchange=e=>{ LAY.wild=e.target.checked; store.set('layers',LAY); setWild(); syncChip(); };
 $('#lStage').checked=LAY.stage; $('#lPoi').checked=!!LAY.poi; $('#lCamp').checked=!!LAY.camp;
@@ -785,9 +791,9 @@ function applySpur(){
   const imp = lvl===2 ? ['>=',['coalesce',['get','mj'],0],1] : lvl===1 ? ['any',['>=',['coalesce',['get','mj'],0],1],['==',['coalesce',['get','sp'],0],0]] : null;
   const hideNo = ns ? null : ['!',['in',['get','c'],['literal',['nosxs']]]];
   const set=(id,base,extra)=>{ if(!map.getLayer(id)) return; const parts=[base,keep,imp,hideNo,extra].filter(Boolean); map.setFilter(id, parts.length===0?null:parts.length===1?parts[0]:['all',...parts]); };
-  set('routes',['!=',['get','c'],'private']); set('routes-halo',['!=',['get','c'],'private']);
-  set('routes-private',['==',['get','c'],'private']); set('route-labels',null);
-  for(const l of ['routes','routes-halo','routes-private','route-labels','sel']) if(map.getLayer(l)) map.setLayoutProperty(l,'visibility', ovv ? 'none' : (l==='routes-private'&&!LAYP)||(l==='route-labels'&&!namesOn) ? 'none' : 'visible');
+  set('routes',['!',['in',['get','c'],['literal',['private','fsclosed']]]]); set('routes-halo',['!',['in',['get','c'],['literal',['private','fsclosed']]]]); set('routes-fsclosed',['==',['get','c'],'fsclosed']);
+  set('routes-private',['==',['get','c'],'private']); set('route-labels',['!=',['get','c'],'fsclosed']);
+  for(const l of ['routes','routes-halo','routes-private','routes-fsclosed','route-labels','sel']) if(map.getLayer(l)) map.setLayoutProperty(l,'visibility', ovv ? 'none' : (l==='routes-private'&&!LAYP)||(l==='routes-fsclosed'&&!LAYF)||(l==='route-labels'&&!namesOn) ? 'none' : 'visible');
   for(const l of ['ov','ov-halo']) if(map.getLayer(l)){ map.setLayoutProperty(l,'visibility',ovv?'visible':'none'); map.setFilter(l, ovm?['==',['get','mj'],2]:null); }
 }
 map.on('zoom', applySpur);

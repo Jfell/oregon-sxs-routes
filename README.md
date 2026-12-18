@@ -37,6 +37,9 @@ tap-to-drill-down: route → color-coded MVUM sheet at that spot → unmodified 
 - Normal detail: below zoom 6.5 only 25 km+ routes; to zoom 9 the statewide overview (8 km+); from 8.5 detailed tiles load; 9–10.5 only mj≥1 routes; 10.5–11.5 adds through roads; from 11.5 the spur setting governs. Layers → "Map detail as you zoom out" (Less/Normal/More) shifts these by one zoom level. Tapping the overview zooms in.
 - Points of interest: staging dots hidden below zoom 8 (riding areas stay).
 
+## Closed Forest Service roads
+- fsc/build.py: USFS EDW RoadBasic layer 1 (NFS roads closed to motorized use, maintenance level 1), ~29,000 mi in Oregon, added to the tiles as class `fsclosed` (skipping ones that duplicate mapped routes). Faint white dotted line from zoom 11.5, Layers toggle, card explains 36 CFR 261.13. Excluded from spur/hierarchy calculations and labels.
+
 ## Imported tracks
 - Menu → Imported tracks → Import file…: GPX (tracks, routes, waypoints), KML, KMZ (onX/Google Earth) and GeoJSON. Several files at once.
 - Stored on the device in IndexedDB (works offline, survives app updates); each track can be zoomed to, hidden or deleted.

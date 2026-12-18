@@ -49,6 +49,7 @@
     <label for="spNs">Show red highway-legal-only roads from zoom</label>
     <select id="spNs"><option value="0">Always</option><option value="10">10 (wider)</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14 (closer)</option></select>
   </div>
+  <label><input type="checkbox" id="lFsc" checked> Closed Forest Service roads <small>system roads closed to motor vehicles (not on the MVUM); from zoom 11.5</small></label>
   <label><input type="checkbox" id="lPriv" checked> Private roads with no public right <small>checkerboard roads BLM can use but the public can't</small></label>
   <label><input type="checkbox" id="lStage" checked> Riding areas &amp; staging <small>OPRD, Forest Service, BLM</small></label>
   <label><input type="checkbox" id="lPoi"> Points of interest <small>waterfalls, geology, historic sites, lookouts, viewpoints</small></label>
@@ -95,6 +96,7 @@
     <li><i style="--c:#e0201b"></i>NO SxS – highway-legal vehicles only (gravel)</li>
     <li><i style="--c:#9b1dff"></i>Trail open over 50 in – confirm on MVUM</li>
     <li><i style="--c:#00b8ff"></i>Malheur &amp; Wallowa-Whitman NF road – no MVUM published; open unless gated/signed closed</li>
+    <li><i style="--c:#c8c8c8"></i>Faint white dots – Forest Service road closed to all motor vehicles (not on the MVUM)</li>
     <li><i style="--c:#e0b77a"></i>Light tan dashed – private road, BLM admin access only; no public right (tap for what that means on unposted roads)</li>
     <li><i style="--c:#9c27b0"></i>Purple dashed – roads you marked as known open (your notes, this phone only)</li>
     <li><i style="--c:#00a3a3"></i>County road or town street open to ATVs by ordinance (Lake, Grant, Baker, Union and Umatilla counties; Lakeview, Sumpter, John Day and Sweet Home)</li>
