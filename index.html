@@ -36,6 +36,9 @@
 <div id="layers" class="hidden">
   <label><input type="checkbox" id="lNames"> Town &amp; road names <small>all roads and towns, plus our route names</small></label>
   <div class="spurset">
+    <label for="spDet">Map detail as you zoom out</label>
+    <select id="spDet"><option value="less">Less – cleaner</option><option value="normal">Normal</option><option value="more">More – show smaller roads sooner</option></select>
+    <small>Zoomed all the way out you see the long routes statewide (25 km+ thick, 8 km+ thin); smaller roads fill in as you zoom.</small>
     <label for="spLen">Hide dead-end spurs shorter than</label>
     <select id="spLen"><option value="0">Off – show all</option><option value="0.1">0.1 mi</option><option value="0.25">0.25 mi</option><option value="0.5">0.5 mi</option><option value="1">1 mi</option><option value="2">2 mi</option></select>
     <label for="spZoom">when zoomed out; show every spur from zoom</label>

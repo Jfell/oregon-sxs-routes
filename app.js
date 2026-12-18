@@ -84,6 +84,10 @@ map.on('load', async ()=>{
   map.addLayer({id:'marks-halo',type:'line',source:'marks',paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],10,3,14,6],'line-opacity':0.8}});
   map.addLayer({id:'marks',type:'line',source:'marks',paint:{'line-color':'#9c27b0','line-dasharray':[2,1],'line-width':['interpolate',['linear'],['zoom'],10,1.6,14,3.4]}});
   loadMarks();
+  map.addSource('overview',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'ov-halo',type:'line',source:'overview',paint:{'line-color':'#ffffff','line-opacity':0.5,'line-width':['interpolate',['linear'],['zoom'],5,['match',['get','mj'],2,2.4,1.4],9,['match',['get','mj'],2,4,3]]}});
+  map.addLayer({id:'ov',type:'line',source:'overview',paint:{'line-color':lineColor(),'line-width':['interpolate',['linear'],['zoom'],5,['match',['get','mj'],2,1.6,0.8],9,['match',['get','mj'],2,2.6,1.6]]}});
+  fetch('data/overview.geojson').then(r=>r.json()).then(d=>{ for(const f of d.features){ const p=f.properties; p.st=status(p); p.st0=p.c==='seasonal'?'open':p.c; } map.getSource('overview').setData(d); lastThr=-1; applySpur(); if(map.getZoom()<DETZ().tiles) toast('Showing long routes statewide – zoom in for every road',3000); }).catch(()=>{});
   map.addLayer({id:'routes-halo',type:'line',source:'routes',filter:['!=',['get','c'],'private'],paint:{'line-color':'#ffffff','line-opacity':0.55,'line-width':['interpolate',['linear'],['zoom'],9,2,14,6]}});
   map.addLayer({id:'routes',type:'line',source:'routes',filter:['!=',['get','c'],'private'],paint:{'line-color':lineColor(),'line-width':['interpolate',['linear'],['zoom'],9,1.4,14,4],'line-dasharray':[2.2,1.4]}});
   map.addLayer({id:'sel',type:'line',source:'routes',filter:['==',['id'],-1],paint:{'line-color':'#ffe600','line-width':['interpolate',['linear'],['zoom'],9,5,14,10],'line-opacity':0.75}},'routes');
@@ -107,7 +111,7 @@ async function loadTilesInView(){
   const pad=z<9?0:0.25, W=b.getWest()-pad, E=b.getEast()+pad, S=b.getSouth()-pad, N=b.getNorth()+pad;
   const need=RIDX.tiles.filter(t=>!tileState[t.f] && t.b[0]<=E && t.b[2]>=W && t.b[1]<=N && t.b[3]>=S);
   if(!need.length) return;
-  if(z<7.5){ if(!Object.keys(tileState).length) toast('Zoom in to load routes for an area',3000); return; }
+  if(z<DETZ().tiles) return;
   need.forEach(t=>tileState[t.f]='loading'); toast('Loading routes…',0);
   const got=await Promise.all(need.map(t=>fetch(t.f).then(x=>x.json()).then(d=>{ tileState[t.f]='ok'; return d.features; }).catch(e=>{ delete tileState[t.f]; return []; })));
   for(const fs of got){ prepFeats(fs); for(const f of fs) routes.features.push(f); }
@@ -120,6 +124,7 @@ map.on('click', e=>{
   const p=e.point, b=[[p.x-14,p.y-14],[p.x+14,p.y+14]];
   const ph = map.getLayer('poi') ? map.queryRenderedFeatures(b,{layers:['poi']}) : [];
   if(ph.length){ showPoi(ph[0]); return; }
+  if(map.getLayer('ov') && map.getLayoutProperty('ov','visibility')!=='none'){ const oh=map.queryRenderedFeatures(b,{layers:['ov']}); if(oh.length){ const q=oh[0].properties; toast(`${q.n} – ${q.km} km route. Zooming in for details…`,2500); map.easeTo({center:e.lngLat,zoom:Math.max(DETZ().ovOff+0.6,map.getZoom()+2)}); return; } }
   let hits = map.queryRenderedFeatures(b,{layers:['routes']});
   if(!hits.length && map.getLayer('marks')){ const mh=map.queryRenderedFeatures(b,{layers:['marks']}); if(mh.length){ const m=MARKS.find(x=>x.id===mh[0].properties.id); if(m){ showCard({id:-1,properties:m.props,geometry:m.geom}, e.lngLat); return; } } }
   if(!hits.length && map.getLayer('routes-private') && map.getLayoutProperty('routes-private','visibility')!=='none') hits = map.queryRenderedFeatures(b,{layers:['routes-private']});
@@ -329,10 +334,10 @@ $('#btnTrack').onclick=()=>{ recording=!recording; $('#btnTrack').classList.togg
 
 /* ---------- top bar ---------- */
 $('#btnToday').onclick=e=>{ todayOn=!todayOn; e.currentTarget.classList.toggle('on',todayOn); e.currentTarget.setAttribute('aria-pressed',todayOn);
-  if(map.getLayer('routes')) map.setPaintProperty('routes','line-color',lineColor()); };
+  if(map.getLayer('routes')) map.setPaintProperty('routes','line-color',lineColor()); if(map.getLayer('ov')) map.setPaintProperty('ov','line-color',lineColor()); };
 $('#btnBase').onclick=e=>{ base=base==='img'?'topo':'img'; map.setLayoutProperty('img','visibility',base==='img'?'visible':'none');
   map.setLayoutProperty('topo','visibility',base==='topo'?'visible':'none'); e.currentTarget.textContent=base==='img'?'Imagery':'Topo'; setNames(namesOn); };
-function setNames(on){ namesOn=on; try{ localStorage.setItem('names',JSON.stringify(on)); }catch(e){}
+function setNames(on){ namesOn=on; try{ localStorage.setItem('names',JSON.stringify(on)); }catch(e){} setTimeout(()=>{ lastThr=-1; applySpur(); },0);
   // USGS Topo already prints names; only add the reference overlay on imagery
   vis(['ref-roads','ref-places'], on && base==='img'); vis(['route-labels'], on); }
 $('#lNames').checked=namesOn; $('#lNames').onchange=e=>setNames(e.target.checked);
@@ -349,7 +354,7 @@ if(LAY.stage===undefined) LAY.stage=true;
 $('#lStage').onchange=e=>{ LAY.stage=e.target.checked; store.set('layers',LAY); poiFilter(); };
 $('#lPoi').onchange=e=>{ LAY.poi=e.target.checked; store.set('layers',LAY); poiFilter(); syncChip(); };
 $('#lCamp').onchange=e=>{ LAY.camp=e.target.checked; store.set('layers',LAY); poiFilter(); syncChip(); };
-$('#lPriv').checked=LAYP; $('#lPriv').onchange=e=>{ LAYP=LAY.priv=e.target.checked; store.set('layers',LAY); if(map.getLayer('routes-private')) map.setLayoutProperty('routes-private','visibility',LAYP?'visible':'none'); };
+$('#lPriv').checked=LAYP; $('#lPriv').onchange=e=>{ LAYP=LAY.priv=e.target.checked; store.set('layers',LAY); lastThr=-1; applySpur(); };
 if(LAY.wild===undefined) LAY.wild=true; $('#lWild').checked=LAY.wild; $('#lWild').onchange=e=>{ LAY.wild=e.target.checked; store.set('layers',LAY); setWild(); syncChip(); };
 $('#lStage').checked=LAY.stage; $('#lPoi').checked=!!LAY.poi; $('#lCamp').checked=!!LAY.camp;
 map.on('load',()=>setTimeout(()=>{ for(const [k,id] of [['blm','lBlm'],['tma','lTma'],['own','lOwn']]) if(LAY[k]){ $('#'+id).checked=true; $('#'+id).dispatchEvent(new Event('change')); } },1500));
@@ -606,7 +611,7 @@ function addPoiLayers(){
   const col=['match',['get','k']]; for(const [k,v] of Object.entries(POIK)) col.push(k,v[1]); col.push('#555');
   const let_=['match',['get','k']]; for(const [k,v] of Object.entries(POIK)) let_.push(k,v[2]); let_.push('?');
   map.addLayer({id:'poi',type:'circle',source:'poi',paint:{'circle-color':col,'circle-radius':['interpolate',['linear'],['zoom'],6,['match',['get','k'],'area',6,3.5],11,['match',['get','k'],'area',11,8],15,12],
-    'circle-stroke-color':'#fff','circle-stroke-width':1.5}});
+    'circle-stroke-color':'#fff','circle-stroke-width':1.5,'circle-opacity':['step',['zoom'],['match',['get','k'],'area',1,0],8,1],'circle-stroke-opacity':['step',['zoom'],['match',['get','k'],'area',1,0],8,1]}});
   map.addLayer({id:'poi-letter',type:'symbol',source:'poi',minzoom:9.5,layout:{'text-field':let_,'text-font':['Open Sans Semibold'],'text-size':11,'text-allow-overlap':true},paint:{'text-color':'#fff'}});
   map.addLayer({id:'poi-name',type:'symbol',source:'poi',minzoom:11,layout:{'text-field':['get','n'],'text-font':['Open Sans Semibold'],'text-size':12,'text-offset':[0,1.3],'text-anchor':'top','text-max-width':10,'text-optional':true},
     paint:{'text-color':'#1b1b1b','text-halo-color':'#fff','text-halo-width':1.6}});
@@ -750,20 +755,28 @@ map.on('load', async ()=>{
 window.importFile=importFile; window.refreshImports=refreshImports;
 
 /* ---------- hide short dead-end spurs when zoomed out ---------- */
-const SPUR=Object.assign({len:0.5,zoom:13,ns:12}, store.get('spur',{}));
-$('#spLen').value=String(SPUR.len); $('#spNs').value=String(SPUR.ns); $('#spZoom').value=String(SPUR.zoom);
+const SPUR=Object.assign({len:0.5,zoom:13,ns:12,detail:'normal'}, store.get('spur',{}));
+$('#spLen').value=String(SPUR.len); $('#spDet').value=SPUR.detail; $('#spDet').onchange=e=>{ SPUR.detail=e.target.value; store.set('spur',SPUR); lastThr=-1; applySpur(); loadTilesInView(); }; $('#spNs').value=String(SPUR.ns); $('#spZoom').value=String(SPUR.zoom);
 function spurThr(){ // metres; full threshold at zoom<=Z-2, fading to 0 at Z
   if(!SPUR.len) return 0; const z=map.getZoom(), Z=+SPUR.zoom;
   const f = z>=Z ? 0 : z<=Z-2 ? 1 : (Z-z)/2; return Math.round(SPUR.len*1609.34*f);
 }
 let lastThr=-1;
+const DETAIL={less:-1,normal:0,more:1};
+function DETZ(){ const o=-(DETAIL[SPUR.detail||'normal']||0); // more detail -> switch earlier
+  return {ovMajor:6.5+o, ovOff:9+o, tiles:8.5+o, mjOnly:10.5+o, through:11.5+o}; }
 function applySpur(){
-  const thr=spurThr(), ns = !SPUR.ns || map.getZoom()>=SPUR.ns, sig=thr+'|'+ns; if(sig===lastThr) return; lastThr=sig;
+  const z=map.getZoom(), Z=DETZ();
+  const thr=spurThr(), ns = !SPUR.ns || z>=SPUR.ns, lvl = z<Z.mjOnly?2:z<Z.through?1:0, ovv = z<Z.ovOff, ovm = z<Z.ovMajor;
+  const sig=[thr,ns,lvl,ovv,ovm,SPUR.detail].join('|'); if(sig===lastThr) return; lastThr=sig;
   const keep = thr ? ['any',['==',['coalesce',['get','sp'],0],0],['>=',['get','sp'],thr]] : null;
+  const imp = lvl===2 ? ['>=',['coalesce',['get','mj'],0],1] : lvl===1 ? ['any',['>=',['coalesce',['get','mj'],0],1],['==',['coalesce',['get','sp'],0],0]] : null;
   const hideNo = ns ? null : ['!',['in',['get','c'],['literal',['nosxs']]]];
-  const set=(id,base)=>{ if(!map.getLayer(id)) return; const parts=[base,keep,hideNo].filter(Boolean); map.setFilter(id, parts.length===0?null:parts.length===1?parts[0]:['all',...parts]); };
+  const set=(id,base,extra)=>{ if(!map.getLayer(id)) return; const parts=[base,keep,imp,hideNo,extra].filter(Boolean); map.setFilter(id, parts.length===0?null:parts.length===1?parts[0]:['all',...parts]); };
   set('routes',['!=',['get','c'],'private']); set('routes-halo',['!=',['get','c'],'private']);
   set('routes-private',['==',['get','c'],'private']); set('route-labels',null);
+  for(const l of ['routes','routes-halo','routes-private','route-labels','sel']) if(map.getLayer(l)) map.setLayoutProperty(l,'visibility', ovv ? 'none' : (l==='routes-private'&&!LAYP)||(l==='route-labels'&&!namesOn) ? 'none' : 'visible');
+  for(const l of ['ov','ov-halo']) if(map.getLayer(l)){ map.setLayoutProperty(l,'visibility',ovv?'visible':'none'); map.setFilter(l, ovm?['==',['get','mj'],2]:null); }
 }
 map.on('zoom', applySpur);
 $('#spLen').onchange=e=>{ SPUR.len=+e.target.value; store.set('spur',SPUR); lastThr=-1; applySpur(); };

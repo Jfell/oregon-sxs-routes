@@ -32,6 +32,11 @@ tap-to-drill-down: route → color-coded MVUM sheet at that spot → unmodified 
 - `data/wilderness.geojson` (wild/build.py): Forest Service wilderness (EDW National Wilderness Areas) plus BLM wilderness and Wilderness Study Areas (BLM NLCS), clipped to Oregon. Solid dark red = wilderness, dashed orange = WSA. Spot-check card explains the rules. Layers toggle, on by default.
 - Layers panel and menu now scroll to the bottom on phones (height limited to the visible screen).
 
+## Zoom levels / route hierarchy
+- spur/strokes.py chains line pieces into continuous "strokes" through junctions (same road number first, else straightest continuation under 50°). Stroke length sets `mj`: 2 = 25 km+, 1 = 8 km+ (or a 4-digit FR mainline 4 km+), 0 = other. Writes `mj` into the tiles and builds `data/overview.geojson` (mj≥1, simplified, ~3 MB / 0.8 MB gzipped).
+- Normal detail: below zoom 6.5 only 25 km+ routes; to zoom 9 the statewide overview (8 km+); from 8.5 detailed tiles load; 9–10.5 only mj≥1 routes; 10.5–11.5 adds through roads; from 11.5 the spur setting governs. Layers → "Map detail as you zoom out" (Less/Normal/More) shifts these by one zoom level. Tapping the overview zooms in.
+- Points of interest: staging dots hidden below zoom 8 (riding areas stay).
+
 ## Imported tracks
 - Menu → Imported tracks → Import file…: GPX (tracks, routes, waypoints), KML, KMZ (onX/Google Earth) and GeoJSON. Several files at once.
 - Stored on the device in IndexedDB (works offline, survives app updates); each track can be zoomed to, hidden or deleted.
