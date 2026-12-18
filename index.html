@@ -24,6 +24,8 @@
     <button id="btnToday" class="chip on" aria-pressed="true" title="Grey out seasonal routes closed today">Open today</button>
     <button id="btnBase" class="chip" title="Switch base map">Imagery</button>
     <button id="btnBlm" class="chip" title="Map layers">Layers</button>
+    <button id="btnSearch" class="chip" title="Search places, roads, coordinates" aria-label="Search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg></button>
     <button id="btnMenu" class="chip" title="Offline, track, legend">☰</button>
   </div>
 </header>
@@ -33,6 +35,13 @@
   <button id="btnLocate" class="fab" title="Show my location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" fill="none" stroke-width="2"/></svg></button>
 </div>
 
+<div id="search" class="hidden">
+  <button class="x" data-close="search" aria-label="Close">×</button>
+  <h3 class="ptitle">Search</h3>
+  <input id="sq" type="search" placeholder="Place, road (FR 1514), town, or 44.21, -121.62" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+  <ul id="sres" class="sres"></ul>
+  <p class="small" id="snote">Searches the places, riding areas, staging, wilderness, towns and every named road and trail in the app – works offline. Coordinates: decimal (44.21 -121.62), degrees-minutes (44 12.6N 121 37.2W) or DMS. Addresses use an online lookup.</p>
+</div>
 <div id="layers" class="hidden">
   <button class="x" data-close="layers" aria-label="Close">×</button>
   <h3 class="ptitle">Layers</h3>

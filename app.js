@@ -350,9 +350,9 @@ function setNames(on){ namesOn=on; try{ localStorage.setItem('names',JSON.string
 $('#lNames').checked=namesOn; $('#lNames').onchange=e=>setNames(e.target.checked);
 map.on('load',()=>setNames(namesOn));
 /* panels (Layers, ☰ menu): same behaviour – toggle with their button, × closes, tap outside closes */
-const PANELS={layers:'#btnBlm',menu:'#btnMenu'};
+const PANELS={layers:'#btnBlm',menu:'#btnMenu',search:'#btnSearch'};
 let swallowTap=0;
-function openPanel(id){ for(const k in PANELS) if(k!==id) $('#'+k).classList.add('hidden'); $('#'+id).classList.remove('hidden'); if(id==='menu'){ refreshStore(); trackInfo(); } }
+function openPanel(id){ for(const k in PANELS) if(k!==id) $('#'+k).classList.add('hidden'); $('#'+id).classList.remove('hidden'); if(id==='menu'){ refreshStore(); trackInfo(); } if(id==='search'){ loadSearch(); setTimeout(()=>$('#sq').focus(),50); runSearch(); } }
 function togglePanel(id){ if($('#'+id).classList.contains('hidden')) openPanel(id); else $('#'+id).classList.add('hidden'); }
 $('#btnBlm').onclick=()=>togglePanel('layers');
 document.addEventListener('pointerdown',e=>{
@@ -822,4 +822,84 @@ function privateNote(f, box){
   if(m){ const rm=el('button','btn ghost','Remove my mark'); rm.onclick=async()=>{ await IDB.tx('readwrite',s=>s.delete(id),'marks'); MARKS=MARKS.filter(x=>x.id!==id); drawMarks(); closeCard(); }; row.appendChild(rm); }
   d.appendChild(row); box.appendChild(d);
 }
+
+/* ---------- search: offline index (places, areas, roads, towns) + coordinates + online address fallback ---------- */
+let SIDX=null, SIDXP=null, searchPin=null;
+const SKIND={town:['Town','#37474f'],road:['Road / trail','#0a63ff'],area:['Riding area','#e8590c'],staging:['OHV staging','#f08c00'],camp:['Campground','#5c940d'],
+  falls:['Waterfall','#1c7ed6'],nature:['Natural feature','#2b8a3e'],history:['Historic site','#7048e8'],lookout:['Fire lookout','#c92a2a'],view:['Viewpoint','#0b7285'],
+  wild:['Wilderness','#8e0000'],wsa:['Wilderness Study Area','#e65100'],peak:['Peak','#6d4c41'],pass:['Pass','#6d4c41'],lake:['Lake','#0277bd'],park:['Park / forest','#2e7d32'],coord:['Coordinates','#111'],addr:['Address (online)','#555']};
+const SRANK={town:0,area:1,staging:2,wild:3,wsa:3,falls:4,nature:4,lookout:4,history:5,view:5,peak:5,lake:5,park:5,pass:5,camp:6,road:7};
+const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9.\- ]+/g,' ').replace(/\s+/g,' ').trim();
+function loadSearch(){ if(!SIDXP) SIDXP=fetch('data/search.json').then(r=>r.json()).then(d=>{ SIDX=d.map(e=>({n:e[0],k:e[1],lo:e[2],la:e[3],x:e[4]||'',s:' '+norm(e[0]).replace(/-/g,' ')})); runSearch(); }).catch(()=>{ $('#snote').textContent='Search index could not load – check your connection once, then it works offline.'; }); return SIDXP; }
+function parseCoord(q){
+  const t=q.trim().toUpperCase().replace(/,/g,' ').replace(/[°º]/g,' ').replace(/[′']/g,' ').replace(/[″"]/g,' ').replace(/\s+/g,' ');
+  const nums=[...t.matchAll(/(-?\d+(?:\.\d+)?)\s*([NSEW])?/g)].map(m=>[parseFloat(m[1]),m[2]||'']);
+  if(nums.length<2||nums.length>6||/[A-DF-MO-RT-VX-Z]/.test(t.replace(/[NSEW]/g,''))) return null;
+  const half=nums.length/2; if(!Number.isInteger(half)) return null;
+  const dms=arr=>{ let v=Math.abs(arr[0][0])+(arr[1]?arr[1][0]/60:0)+(arr[2]?arr[2][0]/3600:0); const h=arr[arr.length-1][1]; if(arr[0][0]<0||h==='S'||h==='W') v=-v; return [v,h]; };
+  let [a,ha]=dms(nums.slice(0,half)), [b,hb]=dms(nums.slice(half));
+  let lat,lon;
+  if(ha==='E'||ha==='W'||hb==='N'||hb==='S') { lon=a; lat=b; } else if(ha==='N'||ha==='S'||hb==='E'||hb==='W') { lat=a; lon=b; }
+  else if(Math.abs(a)>90) { lon=a; lat=b; } else { lat=a; lon=b; }
+  if(lon>0 && lon>100 && lon<130) lon=-lon;   // Oregon is west longitude; allow "121.6" without minus
+  if(Math.abs(lat)>90||Math.abs(lon)>180) return null;
+  return {n:`${lat.toFixed(5)}, ${lon.toFixed(5)}`,k:'coord',lo:lon,la:lat};
+}
+function miles(lo,la){ const c=map.getCenter(); const k=Math.cos(c.lat*Math.PI/180); return Math.hypot((lo-c.lng)*69.17*k,(la-c.lat)*69.05); }
+let sTimer=null, geoCtl=null;
+function runSearch(){
+  const q=$('#sq').value, ul=$('#sres'); ul.innerHTML='';
+  const qn=norm(q); if(!qn){ return; }
+  const out=[]; const co=parseCoord(q); if(co) out.push(co);
+  if(SIDX){
+    const toks=qn.replace(/-/g,' ').split(' ').filter(Boolean);
+    const isNum=/^\d/.test(toks[0]);
+    for(const e of SIDX){
+      let ok=true; for(const t of toks){ if(!e.s.includes(' '+t)){ ok=false; break; } }
+      if(!ok) continue;
+      const full=e.s.trim();
+      const score=(full===toks.join(' ')?0:full.startsWith(toks.join(' '))?1:2)*10 + (isNum&&e.k==='road'?0:SRANK[e.k]??8) + Math.min(miles(e.lo,e.la)/200,3);
+      out.push(Object.assign({sc:score},e));
+    }
+    out.sort((a,b)=>(a.sc??-1)-(b.sc??-1));
+  } else ul.appendChild(el('li','', 'Loading search index…'));
+  for(const e of out.slice(0,60)){
+    const [lab,col]=SKIND[e.k]||['Place','#555']; const li=el('li'); const d=el('span','dot'); d.style.background=col; li.appendChild(d);
+    const t=el('span','t'); t.appendChild(el('b','',e.n)); t.appendChild(el('small','',lab+(e.x&&e.k!=='road'?' · '+e.x:''))); li.appendChild(t);
+    if(e.k!=='coord') li.appendChild(el('span','dist',miles(e.lo,e.la).toFixed(0)+' mi'));
+    li.onclick=()=>goTo(e); ul.appendChild(li);
+  }
+  if(out.length>60) ul.appendChild(el('li','', `${out.length-60} more – keep typing to narrow it down`));
+  // online address/place lookup (only when nothing local matched well)
+  clearTimeout(sTimer);
+  if(!co && q.trim().length>=4 && !/^(fr|blm|tr|\d)/i.test(q.trim()) && navigator.onLine && out.filter(e=>e.sc<20).length<3){
+    sTimer=setTimeout(async()=>{
+      try{ if(geoCtl) geoCtl.abort(); geoCtl=new AbortController();
+        const u='https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&maxLocations=6&outFields=Type,Region&searchExtent=-124.8,41.9,-116.4,46.3&location='+map.getCenter().lng+','+map.getCenter().lat+'&SingleLine='+encodeURIComponent(q+', Oregon');
+        const r=await (await fetch(u,{signal:geoCtl.signal})).json();
+        if($('#sq').value!==q) return;
+        const seenA=new Set(); for(const c of (r.candidates||[]).filter(c=>c.score>=80 && !seenA.has(c.address) && seenA.add(c.address))){
+          const e={n:c.address,k:'addr',lo:c.location.x,la:c.location.y,x:c.attributes&&c.attributes.Type||''};
+          const li=el('li'); const d=el('span','dot'); d.style.background='#555'; li.appendChild(d);
+          const t=el('span','t'); t.appendChild(el('b','',e.n)); t.appendChild(el('small','','Online lookup'+(e.x?' · '+e.x:''))); li.appendChild(t);
+          li.appendChild(el('span','dist',miles(e.lo,e.la).toFixed(0)+' mi')); li.onclick=()=>goTo(e); ul.appendChild(li);
+        }
+      }catch(err){}
+    },450);
+  }
+}
+$('#sq').addEventListener('input',runSearch);
+$('#sq').addEventListener('keydown',ev=>{ if(ev.key==='Enter'){ const li=$('#sres li'); if(li&&li.onclick) li.onclick(); } });
+$('#btnSearch').onclick=()=>togglePanel('search');
+async function goTo(e){
+  $('#search').classList.add('hidden'); if(document.activeElement) document.activeElement.blur();
+  const z={town:12,road:13.5,wild:10,wsa:10.5,park:11,lake:13,peak:13.5,pass:13.5,coord:14.5,addr:15}[e.k]||14;
+  if(searchPin) searchPin.remove();
+  searchPin=new maplibregl.Marker({color:'#d6336c'}).setLngLat([e.lo,e.la]).setPopup(new maplibregl.Popup({offset:24,closeButton:false}).setText(e.n+(e.k==='coord'?'':' · '+e.la.toFixed(5)+', '+e.lo.toFixed(5)))).addTo(map);
+  map.flyTo({center:[e.lo,e.la],zoom:Math.max(z,map.getZoom()>z+2?z:z),speed:1.6});
+  if(['area','staging','camp','falls','nature','history','lookout','view'].includes(e.k)){
+    map.once('moveend',async()=>{ const d=await (await fetch('data/poi.geojson')).json(); const f=d.features.find(f=>f.properties.n===e.n && Math.abs(f.geometry.coordinates[0]-e.lo)<1e-4 && Math.abs(f.geometry.coordinates[1]-e.la)<1e-4); if(f) showPoi(f); });
+  } else { searchPin.togglePopup(); }
+}
+window.parseCoord=parseCoord;
 }

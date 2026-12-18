@@ -5,7 +5,7 @@
    "t": "County ordinance (2012) opens all Grant County roads, including two-lane gravel, to Class I, II and IV ATVs.",
    "links": [
     {
-     "t": "Oregon ATV Guide 2026–27 (county roads, p. 36)",
+     "t": "Oregon ATV Guide 2026\u201327 (county roads, p. 36)",
      "u": "https://www.oregon.gov/oprd/ATV/Documents/ATV-Guide-2026_2027_web.pdf"
     }
    ]
@@ -15,33 +15,33 @@
    "t": "Lake County Code ch. 10.05 (Ord. 104, 2014) opens most county roads to ATVs. Closed (LCC 10.05.230): Tunnel Hill Rd (1-13); Westside Rd (1-11) except between Stock Drive Ln and Tunnel Hill Rd; Buck Creek/Bear Flat Rd (4-10); Fort Rock Rd (5-10) from Hwy 31 to Buick's/11 Mile Corner; Christmas Valley Hwy/Wagon Tire Rd (5-14); Millican Rd 5-12C (5-12D stays open); Fossil Lake, Old Lake, Oil Dry and Frederick Butte Roads. Crossing a closed road is allowed. An ATV operator permit is required (10.05.060).",
    "links": [
     {
-     "t": "LCC 10.05.230 – roads closed to ATVs",
+     "t": "LCC 10.05.230 \u2013 roads closed to ATVs",
      "u": "https://lake.county.codes/LCC/10.05.230"
     },
     {
-     "t": "Lake County Code ch. 10.05 – ATVs",
+     "t": "Lake County Code ch. 10.05 \u2013 ATVs",
      "u": "https://lake.county.codes/LCC/10.05"
     },
     {
-     "t": "Oregon ATV Guide 2026–27 (p. 36)",
+     "t": "Oregon ATV Guide 2026\u201327 (p. 36)",
      "u": "https://www.oregon.gov/oprd/ATV/Documents/ATV-Guide-2026_2027_web.pdf"
     }
    ],
-   "warn": "Closed roads are drawn red. Fort Rock Rd's east end (Buick's / 11 Mile Corner) and the Millican Rd 5-12C/5-12D split are approximate – check signs."
+   "warn": "Closed roads are drawn red. Fort Rock Rd's east end (Buick's / 11 Mile Corner) and the Millican Rd 5-12C/5-12D split are approximate \u2013 check signs."
   },
   "Baker": {
    "s": "most",
    "t": "Most Baker County roads are open to ATVs except Hughes Ln, Cedar St, Pocahontas Rd, W Campbell Loop, Wingville Ln, Chandler Ln and Anthony Lakes Hwy (left off this map).",
    "links": [
     {
-     "t": "OPRD: Places to ride – county roads",
+     "t": "OPRD: Places to ride \u2013 county roads",
      "u": "https://www.oregon.gov/oprd/atv/pages/atv-places-to-ride.aspx"
     }
    ]
   },
   "Union": {
    "s": "all",
-   "t": "Union County Ordinance 2019-01 opens county roadways to Class I–IV ATVs; US 30 and OR 82, 203, 204, 237, 244 are excluded except for crossing.",
+   "t": "Union County Ordinance 2019-01 opens county roadways to Class I\u2013IV ATVs; US 30 and OR 82, 203, 204, 237, 244 are excluded except for crossing.",
    "links": [
     {
      "t": "Union County Ordinance 2019-01 (PDF)",
@@ -59,7 +59,7 @@
      "u": "https://www.umatillacounty.net/fileadmin/user_upload/BCC/Agendas/Item1112525.pdf"
     },
     {
-     "t": "Oregon ATV Guide 2026–27 (p. 36)",
+     "t": "Oregon ATV Guide 2026\u201327 (p. 36)",
      "u": "https://www.oregon.gov/oprd/ATV/Documents/ATV-Guide-2026_2027_web.pdf"
     }
    ]
@@ -69,7 +69,7 @@
    "t": "Klamath County has one county road open to ATVs as a connector. Everything else follows the state rule. Neither OPRD nor the county publishes which road it is online; ask the county road department or OPRD's ATV highway access coordinator.",
    "links": [
     {
-     "t": "Oregon ATV Guide 2026–27 (p. 36)",
+     "t": "Oregon ATV Guide 2026\u201327 (p. 36)",
      "u": "https://www.oregon.gov/oprd/ATV/Documents/ATV-Guide-2026_2027_web.pdf"
     }
    ]
@@ -79,7 +79,7 @@
    "t": "Douglas County has one county road open to ATVs as a connector (dunes access). Everything else follows the state rule. Neither OPRD nor the county publishes which road it is online; ask the county road department or OPRD's ATV highway access coordinator.",
    "links": [
     {
-     "t": "Oregon ATV Guide 2026–27 (p. 36)",
+     "t": "Oregon ATV Guide 2026\u201327 (p. 36)",
      "u": "https://www.oregon.gov/oprd/ATV/Documents/ATV-Guide-2026_2027_web.pdf"
     }
    ]
@@ -156,7 +156,7 @@
      430
     ]
    ],
-   "t": "Oct 15 – Apr 30. Off-road travel prohibited at all times."
+   "t": "Oct 15 \u2013 Apr 30. Off-road travel prohibited at all times."
   },
   "31B": {
    "p": 1,
@@ -186,13 +186,13 @@
      1120
     ]
    ],
-   "t": "Aug 20 – Nov 20: only roads marked open on the TMA map."
+   "t": "Aug 20 \u2013 Nov 20: only roads marked open on the TMA map."
   },
   "37B": {
    "p": 1
   },
   "46A": {
-   "h": "3 days before archery deer/elk through controlled buck deer season, and Rocky Mtn bull elk 1st–2nd seasons."
+   "h": "3 days before archery deer/elk through controlled buck deer season, and Rocky Mtn bull elk 1st\u20132nd seasons."
   },
   "47A": {
    "h": "Same as 46A."
@@ -201,7 +201,7 @@
    "h": "3 days before controlled buck deer season through the last elk season."
   },
   "51B": {
-   "h": "Buck deer through last elk season, and May 1 – Jun 30.",
+   "h": "Buck deer through last elk season, and May 1 \u2013 Jun 30.",
    "r": [
     [
      501,
@@ -213,7 +213,7 @@
    "h": "3 days before deer/elk archery through Rocky Mtn bull elk 2nd season."
   },
   "52B": {
-   "h": "Rocky Mtn bull elk 1st–2nd seasons."
+   "h": "Rocky Mtn bull elk 1st\u20132nd seasons."
   },
   "52C": {
    "h": "3 days before deer/elk archery through Rocky Mtn bull elk 2nd season."
@@ -239,13 +239,13 @@
    "h": "Chesnimnus bull elk seasons; Cemetery Ridge Rd closed permanently."
   },
   "61A": {
-   "h": "Rocky Mtn bull elk 1st–2nd seasons."
+   "h": "Rocky Mtn bull elk 1st\u20132nd seasons."
   },
   "62A": {
    "p": 1
   },
   "62B": {
-   "h": "Archery through elk seasons, and May 1 – Jul 1.",
+   "h": "Archery through elk seasons, and May 1 \u2013 Jul 1.",
    "r": [
     [
      501,
@@ -254,7 +254,7 @@
    ]
   },
   "62C": {
-   "h": "Buck deer through elk seasons, and May 1 – Jul 1.",
+   "h": "Buck deer through elk seasons, and May 1 \u2013 Jul 1.",
    "r": [
     [
      501,
@@ -295,7 +295,7 @@
      331
     ]
    ],
-   "t": "Dec 1 – Mar 31: only roads shown green on the map are open."
+   "t": "Dec 1 \u2013 Mar 31: only roads shown green on the map are open."
   },
   "Metolius Winter Range Closure": {
    "r": [
@@ -304,7 +304,7 @@
      331
     ]
    ],
-   "t": "Dec 1 – Mar 31: roads not shown green are closed to motor vehicles."
+   "t": "Dec 1 \u2013 Mar 31: roads not shown green are closed to motor vehicles."
   },
   "Cabin Lake/Silver Lake Winter Range Closure": {
    "r": [
@@ -313,7 +313,7 @@
      331
     ]
    ],
-   "t": "Dec 1 – Mar 31: closed to unauthorized motor vehicles except open roads."
+   "t": "Dec 1 \u2013 Mar 31: closed to unauthorized motor vehicles except open roads."
   },
   "Prineville Reservoir WIldlife Management Area": {
    "r": [
@@ -322,7 +322,7 @@
      415
     ]
    ],
-   "t": "Interior gates closed Nov 15 – Apr 15 (east gate Dec 1 – Apr 15)."
+   "t": "Interior gates closed Nov 15 \u2013 Apr 15 (east gate Dec 1 \u2013 Apr 15)."
   }
  },
  "fire": {
@@ -344,7 +344,7 @@
   "v": "Riding on private land needs the owner's permission, even on an open-looking road.",
   "i": "Timber company land: access is by the company's rules and closures (often gated in fire season).",
   "t": "Tribal land: tribal rules apply; most is closed to the public.",
-  "s": "State land: rules depend on the agency (state forests: gravel roads open unless posted closed; trails only where designated).",
+  "s": "State land: rules depend on the agency. State forests (ODF): side-by-sides only on trails and areas designated and signed for them (OAR 629-025-0070) \u2013 in practice the Tillamook State Forest OHV areas (4x4 trails and gravel roads inside them) and Clatsop's Nicolai Mountain area. Other state forest gravel roads are for street-legal vehicles only. Santiam State Forest's only OHV area, Crooked Finger (about 6 mi), is for motorcycles and quads.",
   "l": "Local government land: local rules apply."
  },
  "tmaMaps": "https://myodfw.com/hunting-maps",
@@ -358,7 +358,7 @@
   },
   "Sumpter": {
    "co": "Baker",
-   "t": "City streets open to ATVs, 7 am–10 pm; youth only with an adult. Sumpter Hwy is an ATV Highway Access Route for 1.18 mi (Cracker Creek Rd to Sawmill Gulch Rd). Drawn in teal.",
+   "t": "City streets open to ATVs, 7 am\u201310 pm; youth only with an adult. Sumpter Hwy is an ATV Highway Access Route for 1.18 mi (Cracker Creek Rd to Sawmill Gulch Rd). Drawn in teal.",
    "links": [
     {
      "t": "OPRD: Places to ride (Sumpter)",
@@ -388,10 +388,10 @@
   },
   "Prairie City": {
    "co": "Grant",
-   "t": "OPRD lists Prairie City among the cities with the most ATV riding access. In Jan 2021 the council asked ODOT to allow ATVs on Hwy 26 (Front St); no highway access route had been designated as of the 2026–27 ATV Guide, so US 26 stays closed except to cross. Ordinance text isn't posted online; check with the city.",
+   "t": "OPRD lists Prairie City among the cities with the most ATV riding access. In Jan 2021 the council asked ODOT to allow ATVs on Hwy 26 (Front St); no highway access route had been designated as of the 2026\u201327 ATV Guide, so US 26 stays closed except to cross. Ordinance text isn't posted online; check with the city.",
    "links": [
     {
-     "t": "Oregon ATV Guide 2026–27 (p. 36)",
+     "t": "Oregon ATV Guide 2026\u201327 (p. 36)",
      "u": "https://www.oregon.gov/oprd/ATV/Documents/ATV-Guide-2026_2027_web.pdf"
     }
    ]
@@ -418,7 +418,7 @@
   },
   "Hines": {
    "co": "Harney",
-   "t": "Ord. 322 (2019): city streets open to ATVs for residents, 18+ with driver license, ATV permit, insurance, helmets and belts. Winter hours (Oct 1–Apr 30) 4 am–10 pm. US 20 closed except to cross.",
+   "t": "Ord. 322 (2019): city streets open to ATVs for residents, 18+ with driver license, ATV permit, insurance, helmets and belts. Winter hours (Oct 1\u2013Apr 30) 4 am\u201310 pm. US 20 closed except to cross.",
    "links": [
     {
      "t": "Burns Times-Herald: Hines approves ATV ordinance (2019)",
@@ -438,7 +438,7 @@
   },
   "Sweet Home": {
    "co": "Linn",
-   "t": "Class IV side-by-sides only (Nov 2019): city streets except US 20 and OR 228 (cross at 90°, after a full stop). 16+ with driver license, Class IV permit and sticker, insurance, belts. Machine must be 65 in wide or less and 1,800 lb or less dry, with fire extinguisher, roll bar or cab, lights; full street lighting to ride at night.",
+   "t": "Class IV side-by-sides only (Nov 2019): city streets except US 20 and OR 228 (cross at 90\u00b0, after a full stop). 16+ with driver license, Class IV permit and sticker, insurance, belts. Machine must be 65 in wide or less and 1,800 lb or less dry, with fire extinguisher, roll bar or cab, lights; full street lighting to ride at night.",
    "links": [
     {
      "t": "Sweet Home Class IV ATV ordinance",

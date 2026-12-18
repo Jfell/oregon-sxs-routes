@@ -102,3 +102,16 @@ ul.links{margin:4px 0;padding-left:18px;font-size:15px}ul.links li{margin:6px 0}
 
 .ptitle{margin:4px 48px 8px 0;font-size:17px}
 #layers .x{top:6px;right:6px}
+
+#btnSearch{padding:0 11px;display:inline-flex;align-items:center}
+#search{position:fixed;top:calc(var(--st) + 64px);right:10px;left:10px;margin-left:auto;z-index:6;background:#fff;border-radius:14px;padding:10px 14px 14px;box-shadow:0 6px 24px #0006;max-width:420px;max-height:calc(100dvh - var(--st) - 64px - 16px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#search .x{top:6px;right:6px}
+#sq{width:100%;box-sizing:border-box;font-size:17px;padding:10px 12px;border:1px solid #bbb;border-radius:10px;margin:2px 0 8px}
+.sres{list-style:none;margin:0;padding:0}
+.sres li{display:flex;gap:10px;align-items:center;padding:9px 4px;border-bottom:1px solid #0001;cursor:pointer}
+.sres li:active{background:#f0f4ff}
+.sres .dot{width:12px;height:12px;border-radius:50%;flex:none}
+.sres .t{flex:1;min-width:0}
+.sres .t b{display:block;font-weight:600;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sres .t small{color:#666;font-size:12.5px}
+.sres .dist{color:#555;font-size:12.5px;white-space:nowrap}

@@ -64,3 +64,13 @@ On any card, "Look up landowner" (needs internet) queries the county's published
 owner name + mailing address from county services (Baker, Clatsop, Crook, Deschutes, Gilliam, Jackson, Lake, Lane, Malheur, Marion, Union, Wheeler);
 mailing address + taxlot from OWRD's statewide taxlot service (Benton, Clackamas, Curry, Grant, Harney, Jefferson, Klamath, Lincoln, Tillamook);
 every county links to its assessor (Oregon DOR list). Config: data/owners.json.
+
+## Search
+Magnifier button in the header. Searches the offline index `data/search.json` (towns, POIs, campgrounds, staging, riding areas, wilderness/WSA, peaks, lakes, passes and named routes). It also accepts coordinates in decimal, deg-min or DMS form, with N/S/E/W letters or without a minus sign on longitude. When online and local matches are thin, it falls back to the Esri geocoder for addresses. Built by `/home/claude/search/build.py`, which runs last in gen_routes.
+
+## BLM edge / private-crossing roads (edge.py)
+- Restores BLM-owned open roads (GTRN) that got clipped at the edges of OHV designation polygons.
+- Adds BLM-owned roads that cross private parcels when they connect to the mapped network. The connection is checked iteratively, so chains of segments are accepted.
+- These roads are flagged `eg:1`.
+- Roads inside Closed polygons are excluded.
+- Runs before spurs.py.
