@@ -146,6 +146,7 @@ function shortName(p){
 let selected = null;
 function closeCard(){ $('#card').classList.add('hidden'); map.setFilter('sel',['==',['id'],-1]); selected=null; }
 async function showCard(f, ll){
+  for(const k of ['open','closed','links']) if(typeof f.properties[k]==='string'){ try{ f.properties[k]=JSON.parse(f.properties[k]); }catch(e){} }
   const p = f.properties, st = status(p);
   selected = {f, ll};
   map.setFilter('sel',['==',['id'],f.id]);
