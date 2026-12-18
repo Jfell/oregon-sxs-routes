@@ -669,7 +669,9 @@ const IDB={ db:null,
   open(){ return this.db||(this.db=new Promise((ok,no)=>{ const r=indexedDB.open('sxs-imports',2); r.onupgradeneeded=()=>{ const d=r.result; if(!d.objectStoreNames.contains('tracks')) d.createObjectStore('tracks',{keyPath:'id'}); if(!d.objectStoreNames.contains('marks')) d.createObjectStore('marks',{keyPath:'id'}); }; r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); })); },
   async tx(mode,fn,store='tracks'){ const db=await this.open(); return new Promise((ok,no)=>{ const t=db.transaction(store,mode), st=t.objectStore(store); const r=fn(st); t.oncomplete=()=>ok(r&&r.result); t.onerror=()=>no(t.error); }); },
   all(){ return this.tx('readonly',s=>s.getAll()); }, put(o){ return this.tx('readwrite',s=>s.put(o)); }, del(id){ return this.tx('readwrite',s=>s.delete(id)); } };
-const ICOL=['#e6007e','#00b3a4','#ff6d00','#6a1b9a','#2e7d32','#c62828','#0277bd','#795548'];
+// imported-track colors: picked to stand apart from the route palette (blue/teal/orange/red/purple/magenta, all dashed)
+const ICOL=['#ffe600','#7cff00','#ff5fa2','#ffffff','#00ffd5','#ffab40','#b388ff','#c6ff00'];
+const ICOL_OLD=['#e6007e','#00b3a4','#ff6d00','#6a1b9a','#2e7d32','#c62828','#0277bd','#795548'];
 let IMPORTS=[];
 async function unzipFirstKml(buf){ // minimal zip reader for KMZ (stored or deflate)
   const v=new DataView(buf), u8=new Uint8Array(buf);
@@ -740,6 +742,11 @@ async function importFile(file){
   return out;
 }
 function importsGeo(){ const fs=[]; for(const t of IMPORTS) if(t.on) for(const f of t.feats) fs.push({type:'Feature',properties:{n:f.properties.n||'',t:t.name,col:t.color,id:t.id},geometry:f.geometry}); return {type:'FeatureCollection',features:fs}; }
+// keep imported tracks above every route/overview layer (route layers can be added after these)
+// any layer added later (overlays, POIs, wilderness…) goes beneath the imported tracks
+{ const _add=map.addLayer.bind(map), TOP=new Set(['imports-halo','imports','imports-pts','imports-names','track','track-halo']);
+  map.addLayer=(l,before)=>{ if(!before&&!TOP.has(l.id)&&map.getLayer('imports-halo')) before='imports-halo'; return _add(l,before); }; }
+function raiseImports(){ for(const id of ['imports-halo','imports','imports-pts','imports-names','track']) if(map.getLayer(id)) map.moveLayer(id); }
 function refreshImports(){ const s=map.getSource('imports'); if(s) s.setData(importsGeo()); renderImportList(); }
 function bboxOf(t){ let b=[180,90,-180,-90]; for(const f of t.feats){ const cs=f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.coordinates; for(const c of cs){ b[0]=Math.min(b[0],c[0]); b[1]=Math.min(b[1],c[1]); b[2]=Math.max(b[2],c[0]); b[3]=Math.max(b[3],c[1]); } } return b; }
 function zoomTo(t){ const b=bboxOf(t); $('#menu').classList.add('hidden'); map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:60,maxZoom:15}); }
@@ -763,12 +770,14 @@ $('#iFile').onchange=async e=>{
 };
 map.on('load', async ()=>{
   map.addSource('imports',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
-  map.addLayer({id:'imports-halo',type:'line',source:'imports',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':'#fff','line-width':6,'line-opacity':0.7}});
-  map.addLayer({id:'imports',type:'line',source:'imports',filter:['==',['geometry-type'],'LineString'],paint:{'line-color':['get','col'],'line-width':3.5}});
+  const IW=['interpolate',['linear'],['zoom'],8,3,12,5,15,7];
+  map.addLayer({id:'imports-halo',type:'line',source:'imports',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#111','line-width':['interpolate',['linear'],['zoom'],8,6,12,9,15,12],'line-opacity':0.9}});
+  map.addLayer({id:'imports',type:'line',source:'imports',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':['get','col'],'line-width':IW}});
   map.addLayer({id:'imports-pts',type:'circle',source:'imports',filter:['==',['geometry-type'],'Point'],paint:{'circle-color':['get','col'],'circle-radius':5,'circle-stroke-color':'#fff','circle-stroke-width':2}});
   map.addLayer({id:'imports-names',type:'symbol',source:'imports',filter:['==',['geometry-type'],'Point'],minzoom:11,layout:{'text-field':['get','n'],'text-font':['Open Sans Semibold'],'text-size':12,'text-offset':[0,1.1],'text-anchor':'top','text-optional':true},paint:{'text-color':'#222','text-halo-color':'#fff','text-halo-width':1.6}});
   try{ IMPORTS=(await IDB.all()).sort((a,b)=>a.added-b.added); }catch(e){ IMPORTS=[]; }
-  refreshImports();
+  for(const t of IMPORTS){ const i=ICOL_OLD.indexOf(t.color); if(i>=0){ t.color=ICOL[i]; try{ await IDB.put(t); }catch(e){} } }
+  refreshImports(); raiseImports(); setTimeout(raiseImports,2500);
 });
 window.importFile=importFile; window.refreshImports=refreshImports;
 
