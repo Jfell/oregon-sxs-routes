@@ -98,6 +98,17 @@ Magnifier button in the header. Searches the offline index `data/search.json` (t
   - Approved links merge networks locally: focus covers the merged group.
   - "Send my reviews" shares or copies a JSON file. Committed as `data/link_reviews.json` (`{id:{d,r,note,g,...}}`), it feeds the rebuild: `zones2.py` joins approved links, and `tag.py` marks reviewed links (`rv`).
 
+## Imagery pre-check of near-misses (imgchk/)
+- `/home/claude/imgchk/render.py` draws each no-mapped-road gap over Esri World Imagery at z17, with the two networks drawn on top, for visual checking.
+- Claude's calls are stored in `data/link_suggest.json` as `{id:{s,t,m}}`. `s` is one of:
+  - `y`: road visible;
+  - `c`: straight road crossing;
+  - `n`: nothing visible, a river, or a creek;
+  - `l`: joined only by a road outside the legal network;
+  - `u`: can't tell (canopy or shadow).
+- Review mode shows the call. For y/c/n it offers a one-tap Agree that records the user's decision. Calls are only suggestions; nothing joins until the user agrees.
+- "Claude's picks first" ordering is the default.
+
 ## Base maps
 - The Imagery/Topo chip opens a picker with five maps: USGS imagery (z16), Esri World Imagery (z19), Esri Clarity (z19), USGS Topo (z16) and Esri World Topo (z19).
 - The choice is saved (`localStorage base`).

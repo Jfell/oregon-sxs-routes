@@ -1137,6 +1137,7 @@ async function showLinkCard(p){
   const box=$('#cSheets'); box.innerHTML=''; const row=el('div','row');
   for(const N of [A,B]) if(N && (!FOCUS||FOCUS.id!==N.id)){ const b=el('button','btn',`Focus #${N.id} ${N.n}`); b.onclick=()=>focusNetwork(N.id); row.appendChild(b); }
   box.appendChild(row);
+  await loadSug(); const sg=SUG[p.id]; if(sg) box.appendChild(el('div','small',`Claude (imagery): ${SUGL[sg.s][0]}. ${sg.t}`));
   const mine=REV[p.id], rr=el('div','row');
   const yb=el('button','btn'+(mine&&mine.d==='y'?'':' ghost'),'✓ Connects'), nb=el('button','btn'+(mine&&mine.d==='n'?'':' ghost'),'✗ Doesn\'t connect'), rv=el('button','btn ghost','Review all near-misses');
   yb.onclick=()=>{ decide(p.id,'y'); showLinkCard(p); }; nb.onclick=()=>{ decide(p.id,'n'); showLinkCard(p); }; rv.onclick=()=>startReview(p.id);
@@ -1147,7 +1148,10 @@ async function showLinkCard(p){
 }
 
 /* ---------- near-miss review: mark each link as connecting or not; approved links join networks ---------- */
-let REV=store.get('linkrev',{}), RVL=[], RVI=0, RVPENDING=null;
+let REV=store.get('linkrev',{}), RVL=[], RVI=0, RVPENDING=null, SUG={}, sugP=null;
+const SUGL={y:['Road visible – likely connects','y','Road visible in imagery'],c:['Straight road crossing – likely connects','y','OK to cross here'],n:['Nothing visible – likely doesn\'t connect','n','Really not connected'],l:['Joined only by a road outside the legal network – your call',null,null],u:['Can\'t tell from imagery',null,null]};
+function loadSug(){ return sugP||(sugP=fetch('data/link_suggest.json').then(r=>r.ok?r.json():{}).then(d=>SUG=d).catch(()=>({}))); }
+const SORD={y:0,c:1,n:2,l:3,u:4};
 const RVR={y:['Roads meet – map is a little off','OK to cross here','That road is open to SxS','Other'],n:['Really not connected','Gated or closed','Private / no access','Other']};
 function saveRev(){ store.set('linkrev',REV); revCount(); }
 function revCount(){ const open=LINKS?LINKS.features.filter(f=>!f.properties.rv):[], n=open.filter(f=>REV[f.properties.id]).length, t=open.length||358; const e=$('#rvCount'); if(e) e.textContent=`${n} of ${t} reviewed`+(n?` · ${Object.values(REV).filter(r=>r.d==='y').length} connect`:''); }
@@ -1172,11 +1176,12 @@ function groupNet(id){
   return g;
 }
 async function startReview(fromId){
-  try{ await loadNets(); await loadLinks(); }catch(e){ toast('Near-misses need a connection once.'); return; }
-  RVL=LINKS.features.filter(f=>!f.properties.rv).sort((x,y)=>x.properties.m-y.properties.m);
+  try{ await loadNets(); await loadLinks(); await loadSug(); }catch(e){ toast('Near-misses need a connection once.'); return; }
+  const pf=$('#rvOrder').value==='picks', so=p=>{ const g=SUG[p.id]; return g?SORD[g.s]:5; };
+  RVL=LINKS.features.filter(f=>!f.properties.rv).sort((x,y)=>pf?(so(x.properties)-so(y.properties))||(x.properties.m-y.properties.m):x.properties.m-y.properties.m);
   RVI=fromId? Math.max(0,RVL.findIndex(f=>f.properties.id===fromId)) : Math.max(0,RVL.findIndex(f=>!REV[f.properties.id]));
   if(FOCUS) exitFocus();
-  closeCard(); $('#menu').classList.add('hidden'); document.body.classList.add('reviewing');
+  closeCard(); $('#menu').classList.add('hidden'); document.body.classList.add('reviewing'); $('#rvSug').innerHTML='';
   for(const id of ['net-links','net-links-pt']) map.setLayoutProperty(id,'visibility','none');
   if(!map.getLayer('rev-a')){
     const w=['interpolate',['linear'],['zoom'],10,8,16,16];
@@ -1197,6 +1202,9 @@ function revShow(){
   const sa=el('span','rva',A?`#${A.id} ${A.n} (${A.mi.toLocaleString()} mi)`:'#'+p.a), sb=el('span','rvb',B?`#${B.id} ${B.n} (${B.mi.toLocaleString()} mi)`:'#'+p.b);
   $('#rvNets').append(sa,document.createTextNode(' ↔ '),sb);
   $('#rvMine').textContent=mine?`Your review: ${mine.d==='y'?'connects':'doesn\'t connect'}${mine.r?' – '+mine.r:''}`:'';
+  const g=SUG[p.id], sb2=$('#rvSug'); sb2.innerHTML='';
+  if(g){ const L=SUGL[g.s]; sb2.appendChild(el('div','rvs '+g.s,`Claude (imagery): ${L[0]}`)); sb2.appendChild(el('div','small',g.t));
+    if(L[1] && !mine){ const ag=el('button','chip '+(L[1]==='y'?'yes':'no'),'Agree ✓'); ag.onclick=()=>{ decide(p.id,L[1],L[2]); RVI=Math.min(RVL.length,RVI+1); revShow(); }; sb2.appendChild(ag); } }
   map.setFilter('rev-a',['==',['get','nw'],p.a]); map.setFilter('rev-b',['==',['get','nw'],p.b]);
   const e2=p.e?(typeof p.e==='string'?JSON.parse(p.e):p.e):[f.geometry.coordinates[0],f.geometry.coordinates.at(-1)];
   map.getSource('rev-ends').setData({type:'FeatureCollection',features:e2.map(c=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:c}}))});
@@ -1221,6 +1229,8 @@ $('#rvSkip').onclick=()=>{ RVI=Math.min(RVL.length,RVI+1); revShow(); };
 $('#rvPrev').onclick=()=>{ RVI=Math.max(0,RVI-1); revShow(); };
 $('#rvNext').onclick=revNext; $('#rvX').onclick=exitReview;
 $('#rvStart').onclick=()=>startReview();
+$('#rvOrder').onchange=()=>{ try{ localStorage.setItem('rvOrder',$('#rvOrder').value); }catch(e){} };
+try{ const o=localStorage.getItem('rvOrder'); if(o) $('#rvOrder').value=o; }catch(e){}
 // send reviews back (share sheet → attach to Claude, or copy)
 function revExport(){
   const out={}; for(const [k,v] of Object.entries(REV)) out[k]=v;

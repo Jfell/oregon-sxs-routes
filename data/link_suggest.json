@@ -1,0 +1,682 @@
+{
+"gap@-122.2003,43.3266": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 25
+},
+"gap@-120.3093,43.3987": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 26
+},
+"gap@-120.0272,44.2627": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 27
+},
+"gap@-122.1101,44.6437": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 29
+},
+"gap@-117.6520,44.6839": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 29
+},
+"gap@-122.2207,44.2575": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 31
+},
+"gap@-117.1457,44.7709": {
+"s": "c",
+"t": "A straight crossing of a road or highway at an intersection \u2013 legal at about 90\u00b0 (ORS 821.200).",
+"m": 31
+},
+"gap@-119.9664,44.3959": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 32
+},
+"gap@-119.2125,44.2641": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 33
+},
+"gap@-122.6103,43.6681": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 33
+},
+"gap@-122.1606,43.2539": {
+"s": "c",
+"t": "A straight crossing of a road or highway at an intersection \u2013 legal at about 90\u00b0 (ORS 821.200).",
+"m": 34
+},
+"gap@-120.4970,42.2968": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 35
+},
+"gap@-117.5634,43.5142": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 37
+},
+"gap@-120.8598,43.5287": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 37
+},
+"gap@-117.5445,44.6476": {
+"s": "c",
+"t": "A straight crossing of a road or highway at an intersection \u2013 legal at about 90\u00b0 (ORS 821.200).",
+"m": 39
+},
+"gap@-121.5141,43.6018": {
+"s": "c",
+"t": "A straight crossing of a road or highway at an intersection \u2013 legal at about 90\u00b0 (ORS 821.200).",
+"m": 39
+},
+"gap@-121.3745,43.8509": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 40
+},
+"gap@-119.0308,44.8368": {
+"s": "c",
+"t": "A straight crossing of a road or highway at an intersection \u2013 legal at about 90\u00b0 (ORS 821.200).",
+"m": 40
+},
+"gap@-117.3546,43.1585": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 42
+},
+"gap@-119.9716,43.0855": {
+"s": "c",
+"t": "A straight crossing of a road or highway at an intersection \u2013 legal at about 90\u00b0 (ORS 821.200).",
+"m": 42
+},
+"gap@-119.2162,43.7305": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 42
+},
+"gap@-121.8455,43.3315": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 42
+},
+"gap@-121.9995,44.4862": {
+"s": "c",
+"t": "A straight crossing of a road or highway at an intersection \u2013 legal at about 90\u00b0 (ORS 821.200).",
+"m": 42
+},
+"gap@-123.0569,42.7347": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 42
+},
+"gap@-120.5953,43.6377": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 43
+},
+"gap@-117.7891,42.2761": {
+"s": "c",
+"t": "A straight crossing of a road or highway at an intersection \u2013 legal at about 90\u00b0 (ORS 821.200).",
+"m": 44
+},
+"gap@-118.4107,43.0256": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 44
+},
+"gap@-122.3489,42.7144": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 44
+},
+"gap@-122.4302,43.6351": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 44
+},
+"gap@-122.3842,44.5904": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 44
+},
+"gap@-117.6498,44.1562": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 48
+},
+"gap@-124.1229,42.6026": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 48
+},
+"gap@-123.6016,43.7776": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 49
+},
+"gap@-117.0636,43.4912": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 50
+},
+"gap@-119.0160,44.2603": {
+"s": "c",
+"t": "A straight crossing of a road or highway at an intersection \u2013 legal at about 90\u00b0 (ORS 821.200).",
+"m": 53
+},
+"gap@-119.0274,45.0084": {
+"s": "n",
+"t": "River between them, no bridge visible.",
+"m": 54
+},
+"gap@-121.1624,44.1298": {
+"s": "c",
+"t": "A straight crossing of a road or highway at an intersection \u2013 legal at about 90\u00b0 (ORS 821.200).",
+"m": 55
+},
+"gap@-120.5722,42.6265": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 56
+},
+"gap@-122.8096,42.8453": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 56
+},
+"gap@-122.3817,43.3770": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 56
+},
+"gap@-123.7472,43.5524": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 56
+},
+"gap@-118.9005,42.6225": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 57
+},
+"gap@-121.5735,44.2645": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 57
+},
+"gap@-120.2295,43.4767": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 58
+},
+"gap@-118.6622,43.1984": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 59
+},
+"gap@-122.4771,44.9729": {
+"s": "n",
+"t": "River between them, no bridge visible.",
+"m": 60
+},
+"gap@-121.5688,42.7271": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 61
+},
+"gap@-122.4037,42.1420": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 61
+},
+"gap@-121.6395,44.1598": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 62
+},
+"gap@-121.5946,44.3369": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 62
+},
+"gap@-121.6042,44.4148": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 62
+},
+"gap@-121.1926,43.1753": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 63
+},
+"gap@-122.3488,42.1664": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 63
+},
+"gap@-117.9447,43.6245": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 65
+},
+"gap@-122.4837,42.4162": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 65
+},
+"gap@-122.6733,43.2227": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 66
+},
+"gap@-119.4188,43.8840": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 68
+},
+"gap@-123.7138,42.5626": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 68
+},
+"gap@-117.5888,44.4294": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 69
+},
+"gap@-121.5613,42.6772": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 69
+},
+"gap@-119.1474,44.0192": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 70
+},
+"gap@-119.3788,43.6950": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 71
+},
+"gap@-123.7165,42.7846": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 73
+},
+"gap@-117.4627,44.4579": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 74
+},
+"gap@-119.2218,44.1123": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 74
+},
+"gap@-121.5663,44.5139": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 74
+},
+"gap@-118.9739,44.4197": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 74
+},
+"gap@-118.8490,43.9190": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 75
+},
+"gap@-122.2530,44.9457": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 75
+},
+"gap@-117.4765,44.8640": {
+"s": "n",
+"t": "Creek or riparian strip between them, no crossing visible.",
+"m": 76
+},
+"gap@-117.6779,43.9556": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 78
+},
+"gap@-117.6170,44.5543": {
+"s": "n",
+"t": "River between them, no bridge visible.",
+"m": 78
+},
+"gap@-118.6964,44.1981": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 78
+},
+"gap@-119.7243,42.5762": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 78
+},
+"gap@-120.0711,44.3896": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 78
+},
+"gap@-122.8123,43.3220": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 78
+},
+"gap@-123.9227,42.5716": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 79
+},
+"gap@-119.2942,43.5281": {
+"s": "c",
+"t": "A straight crossing of a road or highway at an intersection \u2013 legal at about 90\u00b0 (ORS 821.200).",
+"m": 82
+},
+"gap@-120.3919,44.0432": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 82
+},
+"gap@-121.3553,42.6447": {
+"s": "n",
+"t": "River between them, no bridge visible.",
+"m": 85
+},
+"gap@-122.1705,44.4257": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 85
+},
+"gap@-117.7873,43.4357": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 86
+},
+"gap@-119.2550,44.2629": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 87
+},
+"gap@-122.5595,42.8996": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 87
+},
+"gap@-119.1665,43.9767": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 89
+},
+"gap@-121.4969,44.0430": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 90
+},
+"gap@-123.5902,44.2244": {
+"s": "n",
+"t": "Creek or riparian strip between them, no crossing visible.",
+"m": 90
+},
+"gap@-121.1659,43.2659": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 91
+},
+"gap@-122.4831,42.4023": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 92
+},
+"gap@-121.0747,43.0772": {
+"s": "n",
+"t": "River between them, no bridge visible.",
+"m": 93
+},
+"gap@-117.6764,43.6164": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 94
+},
+"gap@-122.1449,43.6063": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 94
+},
+"gap@-119.2790,44.9736": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 96
+},
+"gap@-121.2069,42.2248": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 96
+},
+"gap@-121.3916,44.3019": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 97
+},
+"gap@-122.8853,44.2324": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 98
+},
+"gap@-119.0754,44.9968": {
+"s": "n",
+"t": "River between them, no bridge visible.",
+"m": 101
+},
+"gap@-122.8813,43.5229": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 101
+},
+"gap@-117.7921,44.0174": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 103
+},
+"gap@-122.9335,42.7371": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 104
+},
+"gap@-117.1313,43.6705": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 105
+},
+"gap@-118.3248,45.5745": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 106
+},
+"gap@-119.0095,44.9135": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 107
+},
+"gap@-118.9806,43.7302": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 113
+},
+"gap@-121.0116,42.1898": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 113
+},
+"gap@-118.7128,45.1688": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 117
+},
+"gap@-117.0606,45.8037": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 118
+},
+"gap@-124.1097,42.0212": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 119
+},
+"gap@-117.7240,42.0500": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 121
+},
+"gap@-122.9881,42.0971": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 123
+},
+"gap@-123.6259,42.5502": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 123
+},
+"gap@-121.9721,43.1219": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 124
+},
+"gap@-124.2705,42.7251": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 124
+},
+"gap@-122.6093,43.4111": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 125
+},
+"gap@-122.5827,43.1303": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 127
+},
+"gap@-121.4986,43.6022": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 128
+},
+"gap@-120.8227,42.3268": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 129
+},
+"gap@-118.6930,44.6204": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 132
+},
+"gap@-124.2607,42.4371": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 132
+},
+"gap@-119.4264,43.7339": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 134
+},
+"gap@-117.6037,43.2078": {
+"s": "n",
+"t": "River between them, no bridge visible.",
+"m": 135
+},
+"gap@-122.3808,42.6733": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 135
+},
+"gap@-122.7883,42.0805": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 135
+},
+"gap@-119.1981,44.2845": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 136
+},
+"gap@-117.6082,42.8514": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 137
+},
+"gap@-119.1595,44.2668": {
+"s": "n",
+"t": "Nothing visible connecting them \u2013 just two roads that pass close to each other.",
+"m": 138
+},
+"gap@-122.3370,42.2902": {
+"s": "n",
+"t": "Nothing visible connecting them \u2013 just two roads that pass close to each other.",
+"m": 141
+},
+"gap@-123.3692,42.2735": {
+"s": "n",
+"t": "Nothing visible connecting them \u2013 just two roads that pass close to each other.",
+"m": 141
+},
+"gap@-117.8420,44.5678": {
+"s": "n",
+"t": "Nothing visible connecting them \u2013 just two roads that pass close to each other.",
+"m": 142
+},
+"gap@-118.9468,43.2317": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 142
+},
+"gap@-119.0897,44.0727": {
+"s": "n",
+"t": "Nothing visible connecting them \u2013 just two roads that pass close to each other.",
+"m": 142
+},
+"gap@-122.1615,42.4309": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 143
+},
+"gap@-122.5310,43.6226": {
+"s": "u",
+"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"m": 143
+},
+"gap@-121.6280,42.8876": {
+"s": "n",
+"t": "Nothing visible connecting them \u2013 just two roads that pass close to each other.",
+"m": 144
+},
+"gap@-117.2138,45.6297": {
+"s": "l",
+"t": "Physically joined by a road that isn't in the legal network (highway, paved or highway-legal-only road, or an unmapped road) \u2013 your call on whether it's legal to ride.",
+"m": 146
+},
+"gap@-121.6911,44.2571": {
+"s": "n",
+"t": "Creek or riparian strip between them, no crossing visible.",
+"m": 149
+}
+}

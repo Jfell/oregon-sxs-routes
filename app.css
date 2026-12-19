@@ -147,3 +147,8 @@ body.reviewing #focus{display:none}
 #basepick button{display:block;width:100%;text-align:left;border:1px solid #ddd;background:#fafafa;border-radius:10px;padding:9px 10px;margin:5px 0;font-size:15px;font-weight:600;min-height:44px}
 #basepick button small{display:block;font-weight:400;color:#666;font-size:12.5px}
 #basepick button.on{border-color:#0a63ff;background:#e8f0ff}
+
+#rvSug{margin-top:6px}#rvSug:empty{display:none}
+#rvSug .rvs{font-weight:600;font-size:14px}#rvSug .rvs.y,#rvSug .rvs.c{color:#7ee29a}#rvSug .rvs.n{color:#c9c9c9}#rvSug .rvs.l,#rvSug .rvs.u{color:#ffd27a}
+#rvSug .small{color:#e6e1d8;margin:2px 0 6px}
+#rvOrder{font-size:16px;margin:4px 0 6px;max-width:100%}

@@ -34,6 +34,7 @@
   <b id="rvTitle"></b>
   <div id="rvNets" class="small"></div>
   <div class="fb"><button id="rvPrev" class="chip">‹</button><button id="rvYes" class="chip yes">✓ Connects</button><button id="rvNo" class="chip no">✗ Doesn't</button><button id="rvSkip" class="chip">Skip</button></div>
+  <div id="rvSug"></div>
   <div id="rvMine" class="small"></div>
   <div id="rvStep2" hidden><div id="rvReasons" class="fb wrap"></div><div class="fb"><input id="rvNote" placeholder="Note (optional)" aria-label="Note"><button id="rvNext" class="chip">Next ›</button></div></div>
 </div>
@@ -126,6 +127,7 @@
   <button class="x" data-close="menu" aria-label="Close">×</button>
   <h3>Near-miss review</h3>
   <p class="small">Places where two riding networks almost meet. Mark each one as connecting or not – the ones you approve join the networks on this phone, and sending them back lets the map learn from them. <b id="rvCount"></b></p>
+  <label class="small">Order <select id="rvOrder"><option value="picks">Claude's picks first (imagery-checked)</option><option value="dist">Shortest gap first</option></select></label>
   <div class="row"><button class="btn" id="rvStart">Start review</button><button class="btn ghost" id="rvSend">Send my reviews</button><button class="btn ghost" id="rvClear">Clear</button></div>
   <h3>Legend</h3>
   <p class="small"><b>Map dots</b> (Layers): <span style="color:#e8590c">● A riding area</span> · <span style="color:#f08c00">● S staging</span> · <span style="color:#1c7ed6">● W waterfall</span> · <span style="color:#2b8a3e">● N natural feature</span> · <span style="color:#7048e8">● H historic</span> · <span style="color:#c92a2a">● L lookout</span> · <span style="color:#0b7285">● V viewpoint</span> · <span style="color:#5c940d">● C campground</span></p>
