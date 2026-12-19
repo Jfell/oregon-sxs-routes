@@ -92,3 +92,8 @@ Magnifier button in the header. Searches the offline index `data/search.json` (t
   - Focus mode loads and draws only that network, plus its links.
   - The Riding networks layer shows the shaded areas and the links.
   - Tapping a link opens a card with its distance, the road and its status.
+- Near-miss review (☰ › Near-miss review) steps through the links from shortest to longest:
+  - Each link is marked ✓ connects or ✗ doesn't, with an optional reason and note.
+  - Decisions are stored on the phone (localStorage `linkrev`), keyed by link id (`kind@lon,lat`).
+  - Approved links merge networks locally: focus covers the merged group.
+  - "Send my reviews" shares or copies a JSON file. Committed as `data/link_reviews.json` (`{id:{d,r,note,g,...}}`), it feeds the rebuild: `zones2.py` joins approved links, and `tag.py` marks reviewed links (`rv`).

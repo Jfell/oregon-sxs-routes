@@ -967,22 +967,23 @@ window.parseCoord=parseCoord;
 /* ---------- riding networks: focus on one connected legal network ---------- */
 let NETS=null, NETP=null, FOCUS=null, FOCUS_ALL=false;
 function loadNets(){ return NETP||(NETP=fetch('data/networks.json').then(r=>r.json()).then(d=>{ NETS=d; NETS.byId={}; for(const n of d.big) NETS.byId[n.id]=n; return d; }).catch(e=>{ NETP=null; throw e; })); }
-function routesData(){ return FOCUS && !FOCUS_ALL ? {type:'FeatureCollection',features:routes.features.filter(f=>f.properties.nw===FOCUS.id)} : routes; }
+function routesData(){ return FOCUS && !FOCUS_ALL ? {type:'FeatureCollection',features:routes.features.filter(f=>FOCUS.ids.has(f.properties.nw))} : routes; }
 async function netLine(p, box){
   if(!p.nw) return;
   const d=el('div','netline'); box.prepend(d);
   try{ await loadNets(); }catch(e){ return; }
   const n=NETS.byId[p.nw];
   if(!n){ const mi=NETS.mi[p.nw-1]||0; d.appendChild(el('span','',`Isolated piece – links to only ${mi<1?'under 1':mi.toFixed(1)} mi of legal route${mi>=1.5?'s':''} without using roads closed to SxS.`)); return; }
-  if(FOCUS && FOCUS.id===n.id){ d.appendChild(el('span','',`Part of the network you're riding: #${n.id} ${n.n} (${n.mi.toLocaleString()} mi).`)); return; }
+  if(FOCUS && FOCUS.ids.has(n.id)){ d.appendChild(el('span','',`Part of the network you're riding: #${n.id} ${n.n} (${n.mi.toLocaleString()} mi).`)); return; }
   d.appendChild(el('span','',`Part of riding network #${n.id} ${n.n} – ${n.mi.toLocaleString()} mi you can ride without leaving legal routes.`));
   const b=el('button','btn','Focus on this network'); b.onclick=()=>focusNetwork(n.id); d.appendChild(b);
 }
 async function focusNetwork(id, opts={}){
   try{ await loadNets(); }catch(e){ toast('Network list needs a connection once.'); return; }
-  const n=NETS.byId[id]; if(!n) return;
+  const n0=NETS.byId[id]; if(!n0) return; await loadLinks().catch(()=>{});
+  const n=groupNet(id);
   FOCUS=n; FOCUS_ALL=false; store.set('focus',id); closeCard(); $('#search').classList.add('hidden');
-  $('#fName').textContent=`#${n.id} ${n.n}`; $('#fMeta').textContent=`${n.mi.toLocaleString()} mi · ${n.m}${n.s?` · ${n.s} mi seasonal`:''}`;
+  $('#fName').textContent=`#${n.id} ${n.n}`+(n.ids.size>1?` + ${n.ids.size-1} joined`:''); $('#fMeta').textContent=`${n.mi.toLocaleString()} mi · ${n.m}${n.s?` · ${n.s} mi seasonal`:''}`;
   $('#fAll').setAttribute('aria-pressed','false'); $('#fAll').classList.remove('on');
   document.body.classList.add('focused'); $('#fMsg').textContent=''; placeFocus();
   setFocusOpacity(); map.getSource('routes').setData(routesData());
@@ -999,7 +1000,7 @@ function setFocusOpacity(){
   const dim=FOCUS&&FOCUS_ALL;
   for(const [id,prop] of [['routes','line-opacity'],['routes-halo','line-opacity'],['routes-private','line-opacity'],['routes-fsclosed','line-opacity'],['route-labels','text-opacity']]){
     if(!map.getLayer(id)) continue; if(!(id in OP0)) OP0[id]=map.getPaintProperty(id,prop)??1;
-    map.setPaintProperty(id,prop, dim ? ['case',['==',['get','nw'],FOCUS.id],OP0[id],typeof OP0[id]==='number'?OP0[id]*0.3:0.3] : OP0[id]);
+    map.setPaintProperty(id,prop, dim ? ['case',['in',['get','nw'],['literal',[...FOCUS.ids]]],OP0[id],typeof OP0[id]==='number'?OP0[id]*0.3:0.3] : OP0[id]);
   }
 }
 // what "Save offline" fetches: the network's route tiles, the official maps it touches, and base-map tiles along its roads
@@ -1009,7 +1010,7 @@ function offlineNet(){
   const tl=RIDX.tiles.filter(t=>n.t.includes(t.f));
   const data=sh.map(s=>s.pdf).concat(sh.map(s=>`sheets/${s.id}.json`),['data/blm_units.geojson','data/ownership.geojson','data/wilderness.geojson','data/networks.json'],tl.map(t=>t.f)).map(u=>new URL(u,location.href).href);
   const T=(lon,lat,z)=>{ const k=2**z, r=lat*Math.PI/180; return [Math.floor((lon+180)/360*k), Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*k)]; };
-  const feats=routes.features.filter(f=>f.properties.nw===n.id), sets=[TILE[base]].concat(namesOn&&base==='img'?[TILE.roads,TILE.places]:[]);
+  const feats=routes.features.filter(f=>n.ids.has(f.properties.nw)), sets=[TILE[base]].concat(namesOn&&base==='img'?[TILE.roads,TILE.places]:[]);
   let tiles=new Set(), zmax=10;
   for(let z=10; z<=15; z++){
     const add=new Set();
@@ -1078,13 +1079,14 @@ map.on('load',()=>setTimeout(()=>{ if($('#lNet').checked){ setNetAreas(); setLin
 
 /* ---------- near-links between networks: where two networks almost meet, and what's in the way ---------- */
 const LKIND={nosxs:'highway-legal-only road',hwy:'state highway',paved:'paved FS road, SxS not confirmed',check:'FS passenger-car road, SxS not confirmed',closed:'closed FS road',private:'private road',blmprivate:'BLM road on private land',gap:'no mapped road'};
-let linksP=null;
+let linksP=null, LINKS=null;
+const RVCOL=['case',['==',['feature-state','rv'],'y'],'#18b84a',['==',['feature-state','rv'],'n'],'#8b8f94',['==',['get','rv'],'y'],'#18b84a',['==',['get','rv'],'n'],'#8b8f94','#ff6a13'];
 function loadLinks(){
   return linksP||(linksP=fetch('data/network_links.geojson').then(r=>r.json()).then(d=>{
-    map.addSource('netlinks',{type:'geojson',data:d});
-    map.addLayer({id:'net-links',type:'line',source:'netlinks',layout:{'line-cap':'round',visibility:'none'},paint:{'line-color':'#ff6a13','line-width':['interpolate',['linear'],['zoom'],7,2,13,5],'line-dasharray':[1,1.4]}});
-    map.addLayer({id:'net-links-pt',type:'circle',source:'netlinks',layout:{visibility:'none'},paint:{'circle-radius':['interpolate',['linear'],['zoom'],7,4,13,8],'circle-color':'#fff','circle-stroke-color':'#ff6a13','circle-stroke-width':3}});
-    return d;
+    map.addSource('netlinks',{type:'geojson',data:d,promoteId:'id'}); LINKS=d;
+    map.addLayer({id:'net-links',type:'line',source:'netlinks',layout:{'line-cap':'round',visibility:'none'},paint:{'line-color':RVCOL,'line-width':['interpolate',['linear'],['zoom'],7,2,13,5],'line-dasharray':[1,1.4]}});
+    map.addLayer({id:'net-links-pt',type:'circle',source:'netlinks',layout:{visibility:'none'},paint:{'circle-radius':['interpolate',['linear'],['zoom'],7,4,13,8],'circle-color':'#fff','circle-stroke-color':RVCOL,'circle-stroke-width':3}});
+    paintReviews(); return d;
   }).catch(e=>{ linksP=null; throw e; }));
 }
 // links show with the network-areas layer (zoom 7+) and, in focus, the focused network's links at any zoom
@@ -1092,7 +1094,7 @@ async function setLinks(){
   const want=$('#lNet').checked||FOCUS;
   if(!want && !linksP) return;
   try{ await loadLinks(); }catch(e){ return; }
-  const f=FOCUS?['any',['==',['get','a'],FOCUS.id],['==',['get','b'],FOCUS.id]]:true;
+  const fi=FOCUS?['literal',[...FOCUS.ids]]:null, f=FOCUS?['any',['in',['get','a'],fi],['in',['get','b'],fi]]:true;
   for(const id of ['net-links','net-links-pt']){ map.setFilter(id,f===true?null:f); map.setLayoutProperty(id,'visibility',want?'visible':'none'); map.setLayerZoomRange(id,FOCUS?0:7,24); }
   if(map.getLayer('net-links-pt')) map.moveLayer('net-links'), map.moveLayer('net-links-pt');
 }
@@ -1107,7 +1109,97 @@ async function showLinkCard(p){
   const box=$('#cSheets'); box.innerHTML=''; const row=el('div','row');
   for(const N of [A,B]) if(N && (!FOCUS||FOCUS.id!==N.id)){ const b=el('button','btn',`Focus #${N.id} ${N.n}`); b.onclick=()=>focusNetwork(N.id); row.appendChild(b); }
   box.appendChild(row);
+  const mine=REV[p.id], rr=el('div','row');
+  const yb=el('button','btn'+(mine&&mine.d==='y'?'':' ghost'),'✓ Connects'), nb=el('button','btn'+(mine&&mine.d==='n'?'':' ghost'),'✗ Doesn\'t connect'), rv=el('button','btn ghost','Review all near-misses');
+  yb.onclick=()=>{ decide(p.id,'y'); showLinkCard(p); }; nb.onclick=()=>{ decide(p.id,'n'); showLinkCard(p); }; rv.onclick=()=>startReview(p.id);
+  rr.append(yb,nb,rv); box.appendChild(rr);
+  if(mine) box.appendChild(el('div','small',`Your review: ${mine.d==='y'?'connects':'doesn\'t connect'}${mine.r?' – '+mine.r:''}${mine.note?' – “'+mine.note+'”':''}`));
   $('#cSrc').textContent='Networks only join where legal routes touch or cross a road at the same spot.';
   $('#card').classList.remove('hidden');
 }
+
+/* ---------- near-miss review: mark each link as connecting or not; approved links join networks ---------- */
+let REV=store.get('linkrev',{}), RVL=[], RVI=0, RVPENDING=null;
+const RVR={y:['Roads meet – map is a little off','OK to cross here','That road is open to SxS','Other'],n:['Really not connected','Gated or closed','Private / no access','Other']};
+function saveRev(){ store.set('linkrev',REV); revCount(); }
+function revCount(){ const n=Object.keys(REV).length, t=LINKS?LINKS.features.filter(f=>!f.properties.rv).length:367; const e=$('#rvCount'); if(e) e.textContent=`${n} of ${t} reviewed`+(n?` · ${Object.values(REV).filter(r=>r.d==='y').length} connect`:''); }
+function paintReviews(){ if(!map.getSource('netlinks')||!LINKS) return; for(const f of LINKS.features){ const r=REV[f.properties.id]; map.setFeatureState({source:'netlinks',id:f.properties.id},{rv:r?r.d:null}); } revCount(); }
+function decide(id,d,reason,note){
+  const f=LINKS&&LINKS.features.find(x=>x.properties.id===id); if(!f) return; const p=f.properties;
+  REV[id]=Object.assign(REV[id]&&REV[id].d===d?REV[id]:{}, {d,a:p.a,b:p.b,m:p.m,k:p.k,r0:p.r,g:f.geometry.coordinates,t:Date.now()});
+  if(reason!==undefined) REV[id].r=reason; if(note!==undefined) REV[id].note=note;
+  saveRev(); paintReviews();
+}
+// networks joined by your approved links (and by reviews already built into the data)
+function groupNet(id){
+  const par={}, find=x=>{ while(par[x]!==undefined && par[x]!==x) x=par[x]; return x; };
+  for(const r of Object.values(REV)) if(r.d==='y' && r.a && r.b){ const a=find(r.a), b=find(r.b); if(a!==b) par[a]=b; }
+  const root=find(id), ids=new Set(); for(const n of NETS.big) if(find(n.id)===root) ids.add(n.id); ids.add(id);
+  const base=NETS.byId[id], g=Object.assign({},base,{ids,id});
+  if(ids.size>1){ const ms=[...ids].map(i=>NETS.byId[i]).filter(Boolean);
+    g.mi=ms.reduce((t,x)=>t+x.mi,0); g.s=ms.reduce((t,x)=>t+(x.s||0),0); g.t=[...new Set(ms.flatMap(x=>x.t))];
+    g.b=[Math.min(...ms.map(x=>x.b[0])),Math.min(...ms.map(x=>x.b[1])),Math.max(...ms.map(x=>x.b[2])),Math.max(...ms.map(x=>x.b[3]))];
+    g.m=[...new Set(ms.flatMap(x=>x.m.split(' · ')))].slice(0,3).join(' · '); }
+  return g;
+}
+async function startReview(fromId){
+  try{ await loadNets(); await loadLinks(); }catch(e){ toast('Near-misses need a connection once.'); return; }
+  RVL=LINKS.features.filter(f=>!f.properties.rv).sort((x,y)=>x.properties.m-y.properties.m);
+  RVI=fromId? Math.max(0,RVL.findIndex(f=>f.properties.id===fromId)) : Math.max(0,RVL.findIndex(f=>!REV[f.properties.id]));
+  if(FOCUS) exitFocus();
+  closeCard(); $('#menu').classList.add('hidden'); document.body.classList.add('reviewing');
+  for(const id of ['net-links','net-links-pt']){ map.setFilter(id,null); map.setLayoutProperty(id,'visibility','visible'); map.setLayerZoomRange(id,0,24); }
+  if(!map.getLayer('rev-a')){
+    const w=['interpolate',['linear'],['zoom'],10,8,16,16];
+    map.addLayer({id:'rev-a',type:'line',source:'routes',filter:['==',['get','nw'],-1],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#18b84a','line-width':w,'line-opacity':0.55}},'routes-halo');
+    map.addLayer({id:'rev-b',type:'line',source:'routes',filter:['==',['get','nw'],-1],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#c03cff','line-width':w,'line-opacity':0.55}},'routes-halo');
+    map.addLayer({id:'rev-link',type:'line',source:'netlinks',filter:['==',['get','id'],''],layout:{'line-cap':'round'},paint:{'line-color':'#ffe600','line-width':['interpolate',['linear'],['zoom'],10,8,16,16],'line-opacity':0.6}},'net-links');
+  }
+  placeReview(); revShow();
+}
+function revShow(){
+  RVPENDING=null; $('#rvReasons').innerHTML=''; $('#rvNote').value=''; $('#rvStep2').hidden=true;
+  const f=RVL[RVI]; if(!f){ $('#rvTitle').textContent='All done 🎉'; return; }
+  const p=f.properties, A=NETS.byId[p.a], B=NETS.byId[p.b], mine=REV[p.id];
+  $('#rvPos').textContent=`${RVI+1} of ${RVL.length}`;
+  $('#rvTitle').textContent=p.k==='gap'?`${fmtLen(p.m)} gap – no mapped road`:`${fmtLen(p.m)} on ${p.r} – ${LKIND[p.k]}`;
+  $('#rvNets').innerHTML='';
+  const sa=el('span','rva',A?`#${A.id} ${A.n} (${A.mi.toLocaleString()} mi)`:'#'+p.a), sb=el('span','rvb',B?`#${B.id} ${B.n} (${B.mi.toLocaleString()} mi)`:'#'+p.b);
+  $('#rvNets').append(sa,document.createTextNode(' ↔ '),sb);
+  $('#rvMine').textContent=mine?`Your review: ${mine.d==='y'?'connects':'doesn\'t connect'}${mine.r?' – '+mine.r:''}`:'';
+  map.setFilter('rev-a',['==',['get','nw'],p.a]); map.setFilter('rev-b',['==',['get','nw'],p.b]); map.setFilter('rev-link',['==',['get','id'],p.id]);
+  const c=f.geometry.coordinates, xs=c.map(q=>q[0]), ys=c.map(q=>q[1]), pad=0.004;
+  map.fitBounds([[Math.min(...xs)-pad,Math.min(...ys)-pad],[Math.max(...xs)+pad,Math.max(...ys)+pad]],{padding:{top:200,bottom:40,left:30,right:30},maxZoom:16,duration:600});
+}
+function revPick(d){
+  const f=RVL[RVI]; if(!f) return; RVPENDING=d; decide(f.properties.id,d);
+  $('#rvReasons').innerHTML=''; for(const r of RVR[d]){ const b=el('button','chip',r); b.onclick=()=>{ decide(f.properties.id,d,r,$('#rvNote').value.trim()||undefined); revNext(); }; $('#rvReasons').appendChild(b); }
+  $('#rvStep2').hidden=false; $('#rvMine').textContent=d==='y'?'Marked: connects – why? (optional)':'Marked: doesn\'t connect – why? (optional)';
+}
+function revNext(){ const f=RVL[RVI]; if(f&&RVPENDING){ const n=$('#rvNote').value.trim(); if(n) decide(f.properties.id,RVPENDING,undefined,n); } RVI=Math.min(RVL.length,RVI+1); revShow(); }
+function exitReview(){
+  document.body.classList.remove('reviewing'); for(const id of ['rev-a','rev-b']) map.getLayer(id)&&map.setFilter(id,['==',['get','nw'],-1]);
+  map.getLayer('rev-link')&&map.setFilter('rev-link',['==',['get','id'],'']); setLinks();
+}
+function placeReview(){ $('#review').style.top=($('#bar').getBoundingClientRect().bottom+6)+'px'; }
+addEventListener('resize',placeReview);
+$('#rvYes').onclick=()=>revPick('y'); $('#rvNo').onclick=()=>revPick('n');
+$('#rvSkip').onclick=()=>{ RVI=Math.min(RVL.length,RVI+1); revShow(); };
+$('#rvPrev').onclick=()=>{ RVI=Math.max(0,RVI-1); revShow(); };
+$('#rvNext').onclick=revNext; $('#rvX').onclick=exitReview;
+$('#rvStart').onclick=()=>startReview();
+// send reviews back (share sheet → attach to Claude, or copy)
+function revExport(){
+  const out={}; for(const [k,v] of Object.entries(REV)) out[k]=v;
+  return JSON.stringify({app:'oregon-sxs-routes',kind:'link_reviews',at:new Date().toISOString(),reviews:out});
+}
+$('#rvSend').onclick=async()=>{
+  const n=Object.keys(REV).length; if(!n){ toast('No reviews yet.'); return; }
+  const txt=revExport(), file=new File([txt],`sxs-link-reviews-${n}.json`,{type:'application/json'});
+  try{ if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'SxS near-miss reviews'}); return; } }catch(e){ if(e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(txt); toast(`Copied ${n} reviews – paste them to Claude.`); }
+  catch(e){ const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=file.name; a.click(); }
+};
+$('#rvClear').onclick=()=>{ if(!confirm('Clear all your near-miss reviews on this phone?')) return; REV={}; saveRev(); paintReviews(); };
+setTimeout(revCount,1500);
 }

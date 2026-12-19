@@ -128,3 +128,16 @@ body.focused #focus{display:block}
 .netline{background:#e9f5ec;border:1px solid #b7dfc2;border-radius:10px;padding:8px 10px;margin:0 0 8px;font-size:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;width:100%}
 
 .nlinks{margin:4px 0 8px;padding-left:18px;font-size:13.5px}.nlinks li{margin:2px 0}
+
+/* near-miss review */
+#review{display:none;position:fixed;left:8px;right:8px;top:100px;z-index:7;background:#2a2116;color:#fff;border-radius:12px;padding:8px 10px;box-shadow:0 3px 14px #0005}
+body.reviewing #review{display:block}
+body.reviewing #focus{display:none}
+#review .rvh{display:flex;justify-content:space-between;align-items:center}
+#review #rvTitle{display:block;font-size:15.5px;margin:2px 0}
+#review .rva{color:#7ee29a}#review .rvb{color:#e1a3ff}
+#review .fb{display:flex;gap:6px;margin-top:6px;overflow-x:auto}#review .fb.wrap{flex-wrap:wrap;overflow:visible}
+#review .chip{flex:none;background:#ffffff1f;color:#fff;border-color:#ffffff40}
+#review .chip.yes{background:#18b84a;border-color:#18b84a}#review .chip.no{background:#6b6f74;border-color:#6b6f74}
+#review input{flex:1;min-width:0;font-size:16px;border-radius:18px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;padding:6px 12px}
+#rvMine{margin-top:4px;opacity:.9}#rvMine:empty{display:none}
