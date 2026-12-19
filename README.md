@@ -74,3 +74,14 @@ Magnifier button in the header. Searches the offline index `data/search.json` (t
 - These roads are flagged `eg:1`.
 - Roads inside Closed polygons are excluded.
 - Runs before spurs.py.
+
+## Riding networks (zones/)
+- `/home/claude/zones/zones.py 40 strict` groups legal SxS routes into connected networks. Two routes connect at a shared junction, or where a dead end comes within 40 m of another legal route (covers 90° highway crossings, ORS 821.200).
+- BLM roads through private parcels are left out of the networks.
+- `build.py` names each network and summarizes it.
+- `tag.py` writes `nw` (network rank id) onto every legal route feature and writes `data/networks.json`: `big` holds full records for networks of 5+ mi, and `mi` holds miles by id.
+- The app's route cards show the network. "Focus on this network":
+  - loads only that network's tiles, at any zoom;
+  - draws only it, with no spur thinning;
+  - can save its routes, official maps and corridor base-map tiles offline.
+- Networks of 25+ mi are searchable.

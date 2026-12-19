@@ -111,14 +111,15 @@ function prepFeats(fs){ for(const f of fs){ const p=f.properties; if(typeof p.d=
 async function loadTilesInView(){
   if(!RIDX) return; const b=map.getBounds(), z=map.getZoom();
   const pad=z<9?0:0.25, W=b.getWest()-pad, E=b.getEast()+pad, S=b.getSouth()-pad, N=b.getNorth()+pad;
-  const need=RIDX.tiles.filter(t=>!tileState[t.f] && t.b[0]<=E && t.b[2]>=W && t.b[1]<=N && t.b[3]>=S);
+  const need=FOCUS ? RIDX.tiles.filter(t=>!tileState[t.f] && (FOCUS.t.includes(t.f) || (FOCUS_ALL && t.b[0]<=E && t.b[2]>=W && t.b[1]<=N && t.b[3]>=S && z>=DETZ().tiles)))
+    : RIDX.tiles.filter(t=>!tileState[t.f] && t.b[0]<=E && t.b[2]>=W && t.b[1]<=N && t.b[3]>=S);
   if(!need.length) return;
-  if(z<DETZ().tiles) return;
+  if(!FOCUS && z<DETZ().tiles) return;
   need.forEach(t=>tileState[t.f]='loading'); toast('Loading routes…',0);
   const got=await Promise.all(need.map(t=>fetch(t.f).then(x=>x.json()).then(d=>{ tileState[t.f]='ok'; return d.features; }).catch(e=>{ delete tileState[t.f]; return []; })));
   for(const fs of got){ prepFeats(fs); for(const f of fs) routes.features.push(f); }
-  map.getSource('routes').setData(routes);
-  toast(`${routes.features.length.toLocaleString()} routes loaded`);
+  map.getSource('routes').setData(routesData());
+  toast(FOCUS?`${FOCUS.n} – ${FOCUS.mi.toLocaleString()} mi loaded`:`${routes.features.length.toLocaleString()} routes loaded`);
 }
 window.loadTilesInView=loadTilesInView;
 
@@ -174,6 +175,7 @@ async function showCard(f, ll){ $('#cKind').style.color=''; if(map.getLayer('imp
   const box=$('#cSheets'); box.innerHTML='';
   $('#cSrc').textContent='';
   $('#card').classList.remove('hidden');
+  netLine(p, box);
   if(p.doc){ const a=el('a','btn',p.doc.startsWith('http')?'County code (official)':'Town ordinance (official PDF)'); a.href=p.doc; a.target='_blank'; box.appendChild(a); }
   if(p.s==='CO'){ await renderSpot(ll, box, {county:true}); return; }
   if(p.c==='private'){ privateNote(f, box); await renderSpot(ll, box, {land:true}); return; }
@@ -578,8 +580,8 @@ async function refreshStore(){
     o.textContent=`Stored offline: ${(est.usage/1e6).toFixed(0)} MB of ${(est.quota/1e6).toFixed(0)} MB allowed. ${p?'Protected from automatic cleanup.':'Not yet protected from cleanup.'}`;
   }catch(e){ o.textContent='Storage size unknown.'; }
 }
-async function cacheUrls(name, urls, label){
-  const c=await caches.open(name); let done=0, failed=0; const m=$('#oMsg');
+async function cacheUrls(name, urls, label, msgEl){
+  const c=await caches.open(name); let done=0, failed=0; const m=msgEl||$('#oMsg');
   try{ if(navigator.storage.persist) await navigator.storage.persist(); }catch(e){}
   const q=[...urls]; const work=async()=>{ while(q.length){ const u=q.shift();
       try{ if(!(await c.match(u))){ const r=await fetch(u,{mode:'cors'}); if(r.ok) await c.put(u,r); else failed++; } }catch(e){ failed++; }
@@ -840,8 +842,8 @@ function DETZ(){ const o=-(DETAIL[SPUR.detail||'normal']||0); // more detail -> 
   return {ovMajor:6.5+o, ovOff:9+o, tiles:8.5+o, mjOnly:10.5+o, through:11.5+o}; }
 function applySpur(){
   const z=map.getZoom(), Z=DETZ();
-  const thr=spurThr(), ns = !SPUR.ns || z>=SPUR.ns, lvl = z<Z.mjOnly?2:z<Z.through?1:0, ovv = z<Z.ovOff, ovm = z<Z.ovMajor;
-  const sig=[thr,ns,lvl,ovv,ovm,SPUR.detail].join('|'); if(sig===lastThr) return; lastThr=sig;
+  const F=!!FOCUS, thr=F?0:spurThr(), ns = F || !SPUR.ns || z>=SPUR.ns, lvl = F?0:z<Z.mjOnly?2:z<Z.through?1:0, ovv = !F && z<Z.ovOff, ovm = z<Z.ovMajor;
+  const sig=[thr,ns,lvl,ovv,ovm,SPUR.detail,F,FOCUS_ALL].join('|'); if(sig===lastThr) return; lastThr=sig;
   const keep = thr ? ['any',['==',['coalesce',['get','sp'],0],0],['>=',['get','sp'],thr]] : null;
   const imp = lvl===2 ? ['>=',['coalesce',['get','mj'],0],1] : lvl===1 ? ['any',['>=',['coalesce',['get','mj'],0],1],['==',['coalesce',['get','sp'],0],0]] : null;
   const hideNo = ns ? null : ['!',['in',['get','c'],['literal',['nosxs']]]];
@@ -882,10 +884,10 @@ function privateNote(f, box){
 let SIDX=null, SIDXP=null, searchPin=null;
 const SKIND={town:['Town','#37474f'],road:['Road / trail','#0a63ff'],area:['Riding area','#e8590c'],staging:['OHV staging','#f08c00'],camp:['Campground','#5c940d'],
   falls:['Waterfall','#1c7ed6'],nature:['Natural feature','#2b8a3e'],history:['Historic site','#7048e8'],lookout:['Fire lookout','#c92a2a'],view:['Viewpoint','#0b7285'],
-  wild:['Wilderness','#8e0000'],wsa:['Wilderness Study Area','#e65100'],peak:['Peak','#6d4c41'],pass:['Pass','#6d4c41'],lake:['Lake','#0277bd'],park:['Park / forest','#2e7d32'],coord:['Coordinates','#111'],addr:['Address (online)','#555']};
-const SRANK={town:0,area:1,staging:2,wild:3,wsa:3,falls:4,nature:4,lookout:4,history:5,view:5,peak:5,lake:5,park:5,pass:5,camp:6,road:7};
+  wild:['Wilderness','#8e0000'],wsa:['Wilderness Study Area','#e65100'],peak:['Peak','#6d4c41'],pass:['Pass','#6d4c41'],lake:['Lake','#0277bd'],park:['Park / forest','#2e7d32'],coord:['Coordinates','#111'],network:['Riding network','#2b8a3e'],addr:['Address (online)','#555']};
+const SRANK={town:0,network:1,area:1,staging:2,wild:3,wsa:3,falls:4,nature:4,lookout:4,history:5,view:5,peak:5,lake:5,park:5,pass:5,camp:6,road:7};
 const norm=t=>t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9.\- ]+/g,' ').replace(/\s+/g,' ').trim();
-function loadSearch(){ if(!SIDXP) SIDXP=fetch('data/search.json').then(r=>r.json()).then(d=>{ SIDX=d.map(e=>({n:e[0],k:e[1],lo:e[2],la:e[3],x:e[4]||'',s:' '+norm(e[0]).replace(/-/g,' ')})); runSearch(); }).catch(()=>{ $('#snote').textContent='Search index could not load – check your connection once, then it works offline.'; }); return SIDXP; }
+function loadSearch(){ if(!SIDXP) SIDXP=fetch('data/search.json').then(r=>r.json()).then(d=>{ SIDX=d.map(e=>({n:e[0],k:e[1],lo:e[2],la:e[3],x:(e[4]||'').split('|')[0],nw:+((e[4]||'').split('|')[1]||0),s:' '+norm(e[0]+(e[1]==='network'?' '+(e[4]||'').split('|')[0]:'')).replace(/-/g,' ')})); runSearch(); }).catch(()=>{ $('#snote').textContent='Search index could not load – check your connection once, then it works offline.'; }); return SIDXP; }
 function parseCoord(q){
   const t=q.trim().toUpperCase().replace(/,/g,' ').replace(/[°º]/g,' ').replace(/[′']/g,' ').replace(/[″"]/g,' ').replace(/\s+/g,' ');
   const nums=[...t.matchAll(/(-?\d+(?:\.\d+)?)\s*([NSEW])?/g)].map(m=>[parseFloat(m[1]),m[2]||'']);
@@ -949,6 +951,7 @@ $('#btnSearch').onclick=()=>togglePanel('search');
 async function goTo(e){
   $('#search').classList.add('hidden'); if(document.activeElement) document.activeElement.blur();
   const z={town:12,road:13.5,wild:10,wsa:10.5,park:11,lake:13,peak:13.5,pass:13.5,coord:14.5,addr:15}[e.k]||14;
+  if(e.k==='network' && e.nw){ focusNetwork(e.nw); return; }
   if(searchPin) searchPin.remove();
   searchPin=new maplibregl.Marker({color:'#d6336c'}).setLngLat([e.lo,e.la]).setPopup(new maplibregl.Popup({offset:24,closeButton:false}).setText(e.n+(e.k==='coord'?'':' · '+e.la.toFixed(5)+', '+e.lo.toFixed(5)))).addTo(map);
   map.flyTo({center:[e.lo,e.la],zoom:Math.max(z,map.getZoom()>z+2?z:z),speed:1.6});
@@ -957,4 +960,73 @@ async function goTo(e){
   } else { searchPin.togglePopup(); }
 }
 window.parseCoord=parseCoord;
+
+/* ---------- riding networks: focus on one connected legal network ---------- */
+let NETS=null, NETP=null, FOCUS=null, FOCUS_ALL=false;
+function loadNets(){ return NETP||(NETP=fetch('data/networks.json').then(r=>r.json()).then(d=>{ NETS=d; NETS.byId={}; for(const n of d.big) NETS.byId[n.id]=n; return d; }).catch(e=>{ NETP=null; throw e; })); }
+function routesData(){ return FOCUS && !FOCUS_ALL ? {type:'FeatureCollection',features:routes.features.filter(f=>f.properties.nw===FOCUS.id)} : routes; }
+async function netLine(p, box){
+  if(!p.nw) return;
+  const d=el('div','netline'); box.prepend(d);
+  try{ await loadNets(); }catch(e){ return; }
+  const n=NETS.byId[p.nw];
+  if(!n){ const mi=NETS.mi[p.nw-1]||0; d.appendChild(el('span','',`Isolated piece – links to only ${mi<1?'under 1':mi.toFixed(1)} mi of legal route${mi>=1.5?'s':''} without using roads closed to SxS.`)); return; }
+  if(FOCUS && FOCUS.id===n.id){ d.appendChild(el('span','',`Part of the network you're riding: #${n.id} ${n.n} (${n.mi.toLocaleString()} mi).`)); return; }
+  d.appendChild(el('span','',`Part of riding network #${n.id} ${n.n} – ${n.mi.toLocaleString()} mi you can ride without leaving legal routes.`));
+  const b=el('button','btn','Focus on this network'); b.onclick=()=>focusNetwork(n.id); d.appendChild(b);
+}
+async function focusNetwork(id, opts={}){
+  try{ await loadNets(); }catch(e){ toast('Network list needs a connection once.'); return; }
+  const n=NETS.byId[id]; if(!n) return;
+  FOCUS=n; FOCUS_ALL=false; store.set('focus',id); closeCard(); $('#search').classList.add('hidden');
+  $('#fName').textContent=`#${n.id} ${n.n}`; $('#fMeta').textContent=`${n.mi.toLocaleString()} mi · ${n.m}${n.s?` · ${n.s} mi seasonal`:''}`;
+  $('#fAll').setAttribute('aria-pressed','false'); $('#fAll').classList.remove('on');
+  document.body.classList.add('focused'); $('#fMsg').textContent=''; placeFocus();
+  setFocusOpacity(); map.getSource('routes').setData(routesData());
+  lastThr=-1; applySpur(); await loadTilesInView();
+  const nb=offlineNet(); $('#fSave').textContent=`Save offline (~${Math.max(1,Math.round(nb.mb))} MB)`;
+  if(!opts.keepView) map.fitBounds([[n.b[0],n.b[1]],[n.b[2],n.b[3]]],{padding:{top:120,bottom:60,left:30,right:30},maxZoom:12.5});
+}
+function exitFocus(){
+  FOCUS=null; FOCUS_ALL=false; store.set('focus',0); document.body.classList.remove('focused');
+  setFocusOpacity(); map.getSource('routes').setData(routes); lastThr=-1; applySpur(); loadTilesInView();
+}
+const OP0={};
+function setFocusOpacity(){
+  const dim=FOCUS&&FOCUS_ALL;
+  for(const [id,prop] of [['routes','line-opacity'],['routes-halo','line-opacity'],['routes-private','line-opacity'],['routes-fsclosed','line-opacity'],['route-labels','text-opacity']]){
+    if(!map.getLayer(id)) continue; if(!(id in OP0)) OP0[id]=map.getPaintProperty(id,prop)??1;
+    map.setPaintProperty(id,prop, dim ? ['case',['==',['get','nw'],FOCUS.id],OP0[id],typeof OP0[id]==='number'?OP0[id]*0.3:0.3] : OP0[id]);
+  }
+}
+// what "Save offline" fetches: the network's route tiles, the official maps it touches, and base-map tiles along its roads
+function offlineNet(){
+  const n=FOCUS, hit=bb=>bb[0]<=n.b[2] && bb[2]>=n.b[0] && bb[1]<=n.b[3] && bb[3]>=n.b[1];
+  const sh=sheets.filter(s=>{ const xs=s.quad.map(q=>q[0]), ys=s.quad.map(q=>q[1]); return hit([Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]); });
+  const tl=RIDX.tiles.filter(t=>n.t.includes(t.f));
+  const data=sh.map(s=>s.pdf).concat(sh.map(s=>`sheets/${s.id}.json`),['data/blm_units.geojson','data/ownership.geojson','data/wilderness.geojson','data/networks.json'],tl.map(t=>t.f)).map(u=>new URL(u,location.href).href);
+  const T=(lon,lat,z)=>{ const k=2**z, r=lat*Math.PI/180; return [Math.floor((lon+180)/360*k), Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*k)]; };
+  const feats=routes.features.filter(f=>f.properties.nw===n.id), sets=[TILE[base]].concat(namesOn&&base==='img'?[TILE.roads,TILE.places]:[]);
+  let tiles=new Set(), zmax=10;
+  for(let z=10; z<=15; z++){
+    const add=new Set();
+    for(const f of feats){ const c=f.geometry.coordinates, step=z<13?8:z<15?3:1; for(let i=0;i<c.length;i+=step){ const [x,y]=T(c[i][0],c[i][1],z); add.add(z+'/'+x+'/'+y); } }
+    if((tiles.size+add.size)*sets.length>12000) break;
+    for(const t of add) tiles.add(t); zmax=z;
+  }
+  const map_=[...tiles].flatMap(t=>{ const [z,x,y]=t.split('/'); return sets.map(S=>S.replace('{z}',z).replace('{x}',x).replace('{y}',y)); });
+  return {data, tiles:map_, zmax, mb: sh.reduce((t,x)=>t+x.mb,0)+tl.reduce((t,x)=>t+x.mb/5,0)+3+map_.length*0.025};
+}
+function placeFocus(){ $('#focus').style.top=($('#bar').getBoundingClientRect().bottom+6)+'px'; }
+addEventListener('resize',placeFocus);
+$('#fX').onclick=exitFocus;
+$('#fAll').onclick=()=>{ FOCUS_ALL=!FOCUS_ALL; $('#fAll').classList.toggle('on',FOCUS_ALL); $('#fAll').setAttribute('aria-pressed',String(FOCUS_ALL));
+  setFocusOpacity(); map.getSource('routes').setData(routesData()); lastThr=-1; applySpur(); loadTilesInView(); };
+$('#fFit').onclick=()=>{ const n=FOCUS; if(n) map.fitBounds([[n.b[0],n.b[1]],[n.b[2],n.b[3]]],{padding:{top:120,bottom:60,left:30,right:30},maxZoom:12.5}); };
+$('#fSave').onclick=async()=>{ const o=offlineNet(), m=$('#fMsg');
+  await cacheUrls('mvum-pdfs', o.data, 'Routes & official maps', m);
+  await cacheUrls('map-tiles', o.tiles, `Map along the roads (zoom 10–${o.zmax})`, m);
+  m.textContent=`Saved for offline: ${FOCUS?FOCUS.n:'network'} – routes, official maps and map tiles to zoom ${o.zmax}.`; };
+map.on('load',()=>{ const id=store.get('focus',0); if(id){ const go=()=>RIDX?focusNetwork(id,{keepView:true}):setTimeout(go,300); go(); } });
+window.focusNetwork=focusNetwork;
 }

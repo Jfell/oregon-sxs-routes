@@ -29,6 +29,16 @@
     <button id="btnMenu" class="chip" title="Offline, track, legend">☰</button>
   </div>
 </header>
+<div id="focus" role="region" aria-label="Network focus">
+  <div class="ft"><b id="fName"></b><small id="fMeta"></small></div>
+  <div class="fb">
+    <button id="fFit" class="chip">Fit</button>
+    <button id="fAll" class="chip" aria-pressed="false" title="Show roads outside this network (dimmed)">All roads</button>
+    <button id="fSave" class="chip">Save offline</button>
+    <button id="fX" class="chip" aria-label="Stop focusing on this network">×</button>
+  </div>
+  <div id="fMsg" class="small"></div>
+</div>
 
 <div id="fabs">
   <button id="btnTrack" class="fab" title="Record track (screen must stay on)"><span class="rec"></span></button>
