@@ -129,6 +129,7 @@ map.on('click', e=>{
   const ph = map.getLayer('poi') ? map.queryRenderedFeatures(b,{layers:['poi']}) : [];
   if(ph.length){ showPoi(ph[0]); return; }
   if(map.getLayer('imports')){ const ih=map.queryRenderedFeatures(b,{layers:['imports-pts','imports']}); if(ih.length){ showImport(ih[0], e.lngLat, b); return; } }
+  if(map.getLayer('net-area') && map.getLayoutProperty('net-area','visibility')!=='none' && map.getZoom()<10.5){ const nh=map.queryRenderedFeatures(b,{layers:['net-area','net-label']}); if(nh.length){ showNetCard(+nh[0].properties.id); return; } }
   if(map.getLayer('ov') && map.getLayoutProperty('ov','visibility')!=='none'){ const oh=map.queryRenderedFeatures(b,{layers:['ov']}); if(oh.length){ const q=oh[0].properties; toast(`${q.n} – ${q.km} km route. Zooming in for details…`,2500); map.easeTo({center:e.lngLat,zoom:Math.max(DETZ().ovOff+0.6,map.getZoom()+2)}); return; } }
   let hits = map.queryRenderedFeatures(b,{layers:['routes']});
   if(!hits.length && map.getLayer('marks')){ const mh=map.queryRenderedFeatures(b,{layers:['marks']}); if(mh.length){ const m=MARKS.find(x=>x.id===mh[0].properties.id); if(m){ showCard({id:-1,properties:m.props,geometry:m.geom}, e.lngLat); return; } } }
@@ -364,7 +365,7 @@ document.addEventListener('pointerdown',e=>{
     p.classList.add('hidden'); if(e.target.closest && e.target.closest('#map')) swallowTap=Date.now(); }
 },true);
 function vis(ids,on){ ids.forEach(l=>map.getLayer(l)&&map.setLayoutProperty(l,'visibility',on?'visible':'none')); }
-function syncChip(){ const any=['lBlm','lOwn','lTma','lPoi','lCamp','lWild'].some(i=>$('#'+i).checked); $('#btnBlm').classList.toggle('on',any); }
+function syncChip(){ const any=['lBlm','lOwn','lTma','lPoi','lCamp','lWild','lNet'].some(i=>$('#'+i).checked); $('#btnBlm').classList.toggle('on',any); }
 const LAY=store.get('layers',{});
 $('#lBlm').onchange=e=>{ vis(['areas','areas-edge'],e.target.checked); LAY.blm=e.target.checked; store.set('layers',LAY); syncChip(); };
 $('#lTma').onchange=e=>{ vis(['tma','tma-edge'],e.target.checked); LAY.tma=e.target.checked; store.set('layers',LAY); syncChip(); };
@@ -376,6 +377,7 @@ $('#lPoi').onchange=e=>{ LAY.poi=e.target.checked; store.set('layers',LAY); poiF
 $('#lCamp').onchange=e=>{ LAY.camp=e.target.checked; store.set('layers',LAY); poiFilter(); syncChip(); };
 $('#lFsc').checked=LAYF; $('#lFsc').onchange=e=>{ LAYF=LAY.fsc=e.target.checked; store.set('layers',LAY); lastThr=-1; applySpur(); };
 $('#lPriv').checked=LAYP; $('#lPriv').onchange=e=>{ LAYP=LAY.priv=e.target.checked; store.set('layers',LAY); lastThr=-1; applySpur(); };
+$('#lNet').checked=!!LAY.net; $('#lNet').onchange=e=>{ LAY.net=e.target.checked; store.set('layers',LAY); setNetAreas(); syncChip(); };
 if(LAY.wild===undefined) LAY.wild=true; $('#lWild').checked=LAY.wild; $('#lWild').onchange=e=>{ LAY.wild=e.target.checked; store.set('layers',LAY); setWild(); syncChip(); };
 $('#lStage').checked=LAY.stage; $('#lPoi').checked=!!LAY.poi; $('#lCamp').checked=!!LAY.camp;
 map.on('load',()=>setTimeout(()=>{ for(const [k,id] of [['blm','lBlm'],['tma','lTma'],['own','lOwn']]) if(LAY[k]){ $('#'+id).checked=true; $('#'+id).dispatchEvent(new Event('change')); } },1500));
@@ -1029,4 +1031,41 @@ $('#fSave').onclick=async()=>{ const o=offlineNet(), m=$('#fMsg');
   m.textContent=`Saved for offline: ${FOCUS?FOCUS.n:'network'} – routes, official maps and map tiles to zoom ${o.zmax}.`; };
 map.on('load',()=>{ const id=store.get('focus',0); if(id){ const go=()=>RIDX?focusNetwork(id,{keepView:true}):setTimeout(go,300); go(); } });
 window.focusNetwork=focusNetwork;
+
+/* ---------- riding networks: shaded footprints for the zoomed-out map ---------- */
+const NPAL=['#c8323e','#00798c','#d99a1e','#2f5fa8','#7a4aa0','#1f9a7a','#e2622f','#8a5a3c','#c2477f','#4a7d2a'];
+let netAreasP=null;
+function setNetAreas(){
+  const on=$('#lNet').checked;
+  if(on && !netAreasP){
+    netAreasP=fetch('data/network_areas.geojson').then(r=>r.json()).then(d=>{
+      const col=['to-color',['at',['%',['get','id'],NPAL.length],['literal',NPAL]]];
+      map.addSource('netareas',{type:'geojson',data:d});
+      const before=map.getLayer('routes-fsclosed')?'routes-fsclosed':undefined;
+      map.addLayer({id:'net-area',type:'fill',source:'netareas',filter:['!',['has','lbl']],maxzoom:11,paint:{'fill-color':col,'fill-opacity':['interpolate',['linear'],['zoom'],5,0.42,8,0.32,10.5,0]}},before);
+      map.addLayer({id:'net-edge',type:'line',source:'netareas',filter:['!',['has','lbl']],maxzoom:11,paint:{'line-color':col,'line-width':1.4,'line-opacity':['interpolate',['linear'],['zoom'],5,0.9,10.5,0]}},before);
+      map.addLayer({id:'net-label',type:'symbol',source:'netareas',filter:['has','lbl'],minzoom:5,maxzoom:10.5,
+        layout:{'text-field':['get','t'],'text-font':['Open Sans Semibold'],'text-size':['interpolate',['linear'],['zoom'],5,['case',['>=',['get','mi'],500],12,10],9,13],'text-max-width':10,'text-padding':4,
+          'symbol-sort-key':['-',0,['get','mi']]},
+        paint:{'text-color':'#fff','text-halo-color':col,'text-halo-width':2.2,'text-opacity':['interpolate',['linear'],['zoom'],5,['case',['>=',['get','mi'],250],1,0],6.5,['case',['>=',['get','mi'],100],1,0],8,1]}});
+    }).catch(()=>{ netAreasP=null; toast('Network areas need a connection once.'); });
+  }
+  (netAreasP||Promise.resolve()).then(()=>{ for(const l of ['net-area','net-edge','net-label']) if(map.getLayer(l)) map.setLayoutProperty(l,'visibility',on?'visible':'none'); });
+}
+async function showNetCard(id){
+  try{ await loadNets(); }catch(e){ return; }
+  const n=NETS.byId[id]; if(!n) return; closeCard();
+  $('#cKind').textContent='Riding network'; $('#cKind').style.setProperty('--k','#2b8a3e');
+  $('#cName').textContent=`#${n.id} ${n.n}`; const t=$('#cToday'); t.textContent=`${n.mi.toLocaleString()} mi of legal routes, all connected`; t.className='today open';
+  $('#cDesc').textContent='You can ride anywhere in this network without using a road closed to SxS. Highway crossings are counted where routes meet at the right-of-way.';
+  const box=$('#cSheets'); box.innerHTML=''; const dl=document.createElement('dl'); dl.className='pinfo';
+  const add=(k,v)=>{ if(v){ dl.appendChild(el('dt','',k)); dl.appendChild(el('dd','',v)); } };
+  add('Managed by',Object.entries(n.mg||{}).map(([k,v])=>`${k} ${v.toLocaleString()} mi`).join(', ')); add('Counties',n.co); add('Seasonal',n.s?`${n.s} mi open part of the year`:'none');
+  box.appendChild(dl);
+  const row=el('div','row'); const f=el('button','btn','Focus on this network'); f.onclick=()=>focusNetwork(n.id); row.appendChild(f);
+  const z=el('button','btn ghost','Zoom to it'); z.onclick=()=>{ closeCard(); map.fitBounds([[n.b[0],n.b[1]],[n.b[2],n.b[3]]],{padding:60,maxZoom:12}); }; row.appendChild(z);
+  box.appendChild(row); $('#cSrc').textContent='Built from Forest Service MVUM, BLM route designations and county ATV ordinances. Check posted signs and closures.';
+  $('#card').classList.remove('hidden');
+}
+map.on('load',()=>setTimeout(()=>{ if($('#lNet').checked) setNetAreas(); },1200));
 }
