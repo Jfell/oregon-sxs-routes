@@ -4,10 +4,16 @@ const $ = s => document.querySelector(s);
 const TILE = {
   img: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}',
   topo: 'https://basemap.nationalmap.gov/arcgis/rest/services/USGSTopo/MapServer/tile/{z}/{y}/{x}',
+  eimg: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  clar: 'https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  etopo: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}',
   roads: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
   places: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'
 };
 let namesOn = store0('names', true);
+const BASES=['img','eimg','clar','topo','etopo'];
+const BASENAME={img:'USGS imagery',eimg:'Esri imagery',clar:'Esri Clarity',topo:'USGS topo',etopo:'Esri topo'};
+const isImg=b=>b==='img'||b==='eimg'||b==='clar';
 function store0(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } }
 const COLOR = {nomvum:'#00b8ff', county:'#00a3a3', ride:'#0a63ff', open:'#ff8a00', closed:'#8b8f94', nosxs:'#e0201b', wide:'#9b1dff', special:'#ff00c8', private:'#e0b77a', fsclosed:'#f4f4f4'};
 const KIND = {
@@ -16,7 +22,7 @@ const KIND = {
 };
 let LAYF = (()=>{ try{ const v=JSON.parse(localStorage.getItem('layers')||'{}'); return v.fsc!==false; }catch(e){ return true; } })();
 let LAYP = (()=>{ try{ const v=JSON.parse(localStorage.getItem('layers')||'{}'); return v.priv!==false; }catch(e){ return true; } })();
-let todayOn = true, sheets = [], routes = null, base = 'img', BLM = null, RULES = null, AREAS = null;
+let todayOn = true, sheets = [], routes = null, base = (()=>{ try{ const b=JSON.parse(localStorage.getItem('base')); return ['img','eimg','clar','topo','etopo'].includes(b)?b:'img'; }catch(e){ return 'img'; } })(), BLM = null, RULES = null, AREAS = null;
 const store = {
   get(k, d){ try{ const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; }catch(e){ return d; } },
   set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
@@ -37,15 +43,18 @@ function status(p){
 /* ---------- map ---------- */
 const view = store.get('view', {c:[-121.55,44.2], z:10});
 const map = new maplibregl.Map({
-  container:'map', center:view.c, zoom:view.z, maxZoom:17, attributionControl:{compact:true},
+  container:'map', center:view.c, zoom:view.z, maxZoom:18, attributionControl:{compact:true},
   style:{version:8, glyphs:new URL('lib/fonts/',location.href).href+'{fontstack}/{range}.pbf', sources:{
       roads:{type:'raster', tiles:[TILE.roads], tileSize:256, maxzoom:19, attribution:'Road &amp; place names: Esri and its data providers'},
       places:{type:'raster', tiles:[TILE.places], tileSize:256, maxzoom:19},
       img:{type:'raster', tiles:[TILE.img], tileSize:256, maxzoom:16, attribution:'USGS The National Map'},
-      topo:{type:'raster', tiles:[TILE.topo], tileSize:256, maxzoom:16, attribution:'USGS The National Map'}},
-    layers:[{id:'img',type:'raster',source:'img'},{id:'topo',type:'raster',source:'topo',layout:{visibility:'none'}},
+      topo:{type:'raster', tiles:[TILE.topo], tileSize:256, maxzoom:16, attribution:'USGS The National Map'},
+      eimg:{type:'raster', tiles:[TILE.eimg], tileSize:256, maxzoom:19, attribution:'Imagery: Esri, Maxar, Earthstar Geographics'},
+      clar:{type:'raster', tiles:[TILE.clar], tileSize:256, maxzoom:19, attribution:'Imagery: Esri World Imagery (Clarity)'},
+      etopo:{type:'raster', tiles:[TILE.etopo], tileSize:256, maxzoom:19, attribution:'Topo: Esri, USGS, NOAA'}},
+    layers:BASES.map(k=>({id:k,type:'raster',source:k,layout:{visibility:k===base?'visible':'none'}})).concat([
       {id:'ref-roads',type:'raster',source:'roads',paint:{'raster-opacity':0.85},layout:{visibility:namesOn?'visible':'none'}},
-      {id:'ref-places',type:'raster',source:'places',layout:{visibility:namesOn?'visible':'none'}}]}
+      {id:'ref-places',type:'raster',source:'places',layout:{visibility:namesOn?'visible':'none'}}])}
 });
 window.sxsMap=map;
 map.addControl(new maplibregl.ScaleControl({unit:'imperial'}), 'bottom-left');
@@ -61,7 +70,7 @@ map.on('load', async ()=>{
     J('data/county_roads.geojson'), J('data/extra_maps.json'), J('data/rules.json'), J('data/areas.geojson')]);
   sheets = s.concat(bm, em); BLM = bd; RULES = ru; AREAS = ar; indexPolys(ar);
   for(const f of cr.features){ f.properties.s="CO"; if(!f.properties.d) f.properties.d=`${f.properties.co} County road open to ATVs by county ordinance.`; }
-  RIDX = ri; const r = {type:'FeatureCollection', features: cr.features}; routes = r;
+  RIDX = ri; const r = {type:'FeatureCollection', features: cr.features}; routes = r; TF.__county=cr.features;
   ar.features.forEach(f=>{ if(f.properties.t==='tma') f.properties.on = tmaToday(f.properties)==='active' ? 1 : 0; });
   map.addSource('zones',{type:'geojson',data:{type:'FeatureCollection',features:ar.features.filter(f=>f.properties.t==='tma')}});
   map.addLayer({id:'tma',type:'fill',source:'zones',layout:{visibility:'none'},paint:{'fill-color':'#7b1fa2','fill-opacity':['case',['==',['get','on'],1],0.28,0.04]}});
@@ -108,17 +117,32 @@ map.on('load', async ()=>{
 /* ---------- route tiles: load the 1-degree files the view needs ---------- */
 let RIDX=null, nextId=0; const tileState={};
 function prepFeats(fs){ for(const f of fs){ const p=f.properties; if(typeof p.d==='number') p.d=RIDX.descs[p.d]; p.l=shortName(p); f.id=nextId++; p.st=status(p); p.st0=p.c==='seasonal'?'open':p.c; } }
+// route tiles kept in memory: everything near the view (and the focused network); far tiles are dropped
+// so moving around the state (e.g. reviewing near-misses) doesn't build up until the phone kills the app
+const TF={}, SEEN={}, MAXT=6;
+function evictTiles(changed){
+  const b=map.getBounds(), pad=0.3, now=Date.now();
+  const near=t=>t.b[0]<=b.getEast()+pad && t.b[2]>=b.getWest()-pad && t.b[1]<=b.getNorth()+pad && t.b[3]>=b.getSouth()-pad;
+  for(const t of RIDX.tiles) if(TF[t.f] && near(t)) SEEN[t.f]=now;
+  const have=Object.keys(TF).filter(f=>tileState[f]==='ok');
+  if(have.length>MAXT){
+    const keep=new Set(FOCUS?FOCUS.t:[]);
+    const drop=have.filter(f=>!keep.has(f) && SEEN[f]<now).sort((a,c)=>SEEN[a]-SEEN[c]).slice(0,have.length-MAXT);
+    for(const f of drop){ delete TF[f]; delete tileState[f]; } if(drop.length) changed=true;
+  }
+  if(changed){ routes.features=[].concat(...Object.values(TF)); map.getSource('routes').setData(routesData()); }
+}
 async function loadTilesInView(){
   if(!RIDX) return; const b=map.getBounds(), z=map.getZoom();
   const pad=z<9?0:0.25, W=b.getWest()-pad, E=b.getEast()+pad, S=b.getSouth()-pad, N=b.getNorth()+pad;
   const need=FOCUS ? RIDX.tiles.filter(t=>!tileState[t.f] && (FOCUS.t.includes(t.f) || (FOCUS_ALL && t.b[0]<=E && t.b[2]>=W && t.b[1]<=N && t.b[3]>=S && z>=DETZ().tiles)))
     : RIDX.tiles.filter(t=>!tileState[t.f] && t.b[0]<=E && t.b[2]>=W && t.b[1]<=N && t.b[3]>=S);
-  if(!need.length) return;
+  if(!need.length){ evictTiles(false); return; }
   if(!FOCUS && z<DETZ().tiles) return;
   need.forEach(t=>tileState[t.f]='loading'); toast('Loading routes…',0);
   const got=await Promise.all(need.map(t=>fetch(t.f).then(x=>x.json()).then(d=>{ tileState[t.f]='ok'; return d.features; }).catch(e=>{ delete tileState[t.f]; return []; })));
-  for(const fs of got){ prepFeats(fs); for(const f of fs) routes.features.push(f); }
-  map.getSource('routes').setData(routesData());
+  got.forEach((fs,i)=>{ prepFeats(fs); TF[need[i].f]=fs; SEEN[need[i].f]=Date.now(); });
+  evictTiles(true);
   toast(FOCUS?`${FOCUS.n} – ${FOCUS.mi.toLocaleString()} mi loaded`:`${routes.features.length.toLocaleString()} routes loaded`);
 }
 window.loadTilesInView=loadTilesInView;
@@ -347,15 +371,19 @@ $('#btnTrack').onclick=()=>{ recording=!recording; $('#btnTrack').classList.togg
 /* ---------- top bar ---------- */
 $('#btnToday').onclick=e=>{ todayOn=!todayOn; e.currentTarget.classList.toggle('on',todayOn); e.currentTarget.setAttribute('aria-pressed',todayOn);
   if(map.getLayer('routes')) map.setPaintProperty('routes','line-color',lineColor()); if(map.getLayer('ov')) map.setPaintProperty('ov','line-color',lineColor()); };
-$('#btnBase').onclick=e=>{ base=base==='img'?'topo':'img'; map.setLayoutProperty('img','visibility',base==='img'?'visible':'none');
-  map.setLayoutProperty('topo','visibility',base==='topo'?'visible':'none'); e.currentTarget.textContent=base==='img'?'Imagery':'Topo'; setNames(namesOn); };
+function setBase(b){ base=b; for(const k of BASES) map.setLayoutProperty(k,'visibility',k===b?'visible':'none');
+  $('#btnBase').textContent=isImg(b)?'Imagery':'Topo'; try{ localStorage.setItem('base',JSON.stringify(b)); }catch(e){} setNames(namesOn);
+  for(const x of document.querySelectorAll('#basepick [data-b]')) x.classList.toggle('on',x.dataset.b===b); }
+$('#btnBase').onclick=()=>togglePanel('basepick');
+for(const x of document.querySelectorAll('#basepick [data-b]')) x.onclick=()=>{ setBase(x.dataset.b); $('#basepick').classList.add('hidden'); };
+map.on('load',()=>setBase(base));
 function setNames(on){ namesOn=on; try{ localStorage.setItem('names',JSON.stringify(on)); }catch(e){} setTimeout(()=>{ lastThr=-1; applySpur(); },0);
   // USGS Topo already prints names; only add the reference overlay on imagery
-  vis(['ref-roads','ref-places'], on && base==='img'); vis(['route-labels'], on); }
+  vis(['ref-roads','ref-places'], on && isImg(base)); vis(['route-labels'], on); }
 $('#lNames').checked=namesOn; $('#lNames').onchange=e=>setNames(e.target.checked);
 map.on('load',()=>setNames(namesOn));
 /* panels (Layers, ☰ menu): same behaviour – toggle with their button, × closes, tap outside closes */
-const PANELS={layers:'#btnBlm',menu:'#btnMenu',search:'#btnSearch'};
+const PANELS={layers:'#btnBlm',menu:'#btnMenu',search:'#btnSearch',basepick:'#btnBase'};
 let swallowTap=0;
 function openPanel(id){ for(const k in PANELS) if(k!==id) $('#'+k).classList.add('hidden'); $('#'+id).classList.remove('hidden'); if(id==='menu'){ refreshStore(); trackInfo(); } if(id==='search'){ loadSearch(); setTimeout(()=>$('#sq').focus(),50); runSearch(); } }
 function togglePanel(id){ if($('#'+id).classList.contains('hidden')) openPanel(id); else $('#'+id).classList.add('hidden'); }
@@ -606,7 +634,7 @@ $('#oTiles').onclick=()=>{
   const b=map.getBounds(), z0=Math.max(8,Math.floor(map.getZoom())), urls=[];
   const t=(lon,lat,z)=>{ const n=2**z, x=Math.floor((lon+180)/360*n), r=lat*Math.PI/180; return [x, Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n)]; };
   for(let z=z0; z<=Math.min(16,z0+4); z++){ const [x0,y0]=t(b.getWest(),b.getNorth(),z), [x1,y1]=t(b.getEast(),b.getSouth(),z);
-    const sets=[TILE[base]].concat(namesOn&&base==='img'?[TILE.roads,TILE.places]:[]);
+    const sets=[TILE[base]].concat(namesOn&&isImg(base)?[TILE.roads,TILE.places]:[]);
     for(let x=x0;x<=x1;x++) for(let y=y0;y<=y1;y++) for(const T of sets) urls.push(T.replace('{z}',z).replace('{x}',x).replace('{y}',y)); }
   if(urls.length>9000){ $('#oMsg').textContent=`That view needs ${urls.length} tiles. Zoom in closer and try again (limit 9,000).`; return; }
   cacheUrls('map-tiles', urls, `Map tiles z${z0}–${Math.min(16,z0+4)}`);
@@ -1010,7 +1038,7 @@ function offlineNet(){
   const tl=RIDX.tiles.filter(t=>n.t.includes(t.f));
   const data=sh.map(s=>s.pdf).concat(sh.map(s=>`sheets/${s.id}.json`),['data/blm_units.geojson','data/ownership.geojson','data/wilderness.geojson','data/networks.json'],tl.map(t=>t.f)).map(u=>new URL(u,location.href).href);
   const T=(lon,lat,z)=>{ const k=2**z, r=lat*Math.PI/180; return [Math.floor((lon+180)/360*k), Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*k)]; };
-  const feats=routes.features.filter(f=>n.ids.has(f.properties.nw)), sets=[TILE[base]].concat(namesOn&&base==='img'?[TILE.roads,TILE.places]:[]);
+  const feats=routes.features.filter(f=>n.ids.has(f.properties.nw)), sets=[TILE[base]].concat(namesOn&&isImg(base)?[TILE.roads,TILE.places]:[]);
   let tiles=new Set(), zmax=10;
   for(let z=10; z<=15; z++){
     const add=new Set();
@@ -1084,8 +1112,8 @@ const RVCOL=['case',['==',['feature-state','rv'],'y'],'#18b84a',['==',['feature-
 function loadLinks(){
   return linksP||(linksP=fetch('data/network_links.geojson').then(r=>r.json()).then(d=>{
     map.addSource('netlinks',{type:'geojson',data:d,promoteId:'id'}); LINKS=d;
-    map.addLayer({id:'net-links',type:'line',source:'netlinks',layout:{'line-cap':'round',visibility:'none'},paint:{'line-color':RVCOL,'line-width':['interpolate',['linear'],['zoom'],7,2,13,5],'line-dasharray':[1,1.4]}});
-    map.addLayer({id:'net-links-pt',type:'circle',source:'netlinks',layout:{visibility:'none'},paint:{'circle-radius':['interpolate',['linear'],['zoom'],7,4,13,8],'circle-color':'#fff','circle-stroke-color':RVCOL,'circle-stroke-width':3}});
+    map.addLayer({id:'net-links',type:'line',source:'netlinks',layout:{'line-cap':'round',visibility:'none'},paint:{'line-color':RVCOL,'line-width':['interpolate',['linear'],['zoom'],7,1.6,13,2.5],'line-dasharray':[1,2],'line-opacity':['interpolate',['linear'],['zoom'],7,0.95,12,0.8,14,0]}});
+    map.addLayer({id:'net-links-pt',type:'circle',source:'netlinks',layout:{visibility:'none'},paint:{'circle-radius':['interpolate',['linear'],['zoom'],7,4,13,9],'circle-color':['interpolate',['linear'],['zoom'],12,'rgba(255,255,255,1)',14,'rgba(255,255,255,0)'],'circle-stroke-color':RVCOL,'circle-stroke-width':3}});
     paintReviews(); return d;
   }).catch(e=>{ linksP=null; throw e; }));
 }
@@ -1122,18 +1150,19 @@ async function showLinkCard(p){
 let REV=store.get('linkrev',{}), RVL=[], RVI=0, RVPENDING=null;
 const RVR={y:['Roads meet – map is a little off','OK to cross here','That road is open to SxS','Other'],n:['Really not connected','Gated or closed','Private / no access','Other']};
 function saveRev(){ store.set('linkrev',REV); revCount(); }
-function revCount(){ const n=Object.keys(REV).length, t=LINKS?LINKS.features.filter(f=>!f.properties.rv).length:367; const e=$('#rvCount'); if(e) e.textContent=`${n} of ${t} reviewed`+(n?` · ${Object.values(REV).filter(r=>r.d==='y').length} connect`:''); }
+function revCount(){ const open=LINKS?LINKS.features.filter(f=>!f.properties.rv):[], n=open.filter(f=>REV[f.properties.id]).length, t=open.length||358; const e=$('#rvCount'); if(e) e.textContent=`${n} of ${t} reviewed`+(n?` · ${Object.values(REV).filter(r=>r.d==='y').length} connect`:''); }
 function paintReviews(){ if(!map.getSource('netlinks')||!LINKS) return; for(const f of LINKS.features){ const r=REV[f.properties.id]; map.setFeatureState({source:'netlinks',id:f.properties.id},{rv:r?r.d:null}); } revCount(); }
 function decide(id,d,reason,note){
   const f=LINKS&&LINKS.features.find(x=>x.properties.id===id); if(!f) return; const p=f.properties;
-  REV[id]=Object.assign(REV[id]&&REV[id].d===d?REV[id]:{}, {d,a:p.a,b:p.b,m:p.m,k:p.k,r0:p.r,g:f.geometry.coordinates,t:Date.now()});
+  REV[id]=Object.assign(REV[id]&&REV[id].d===d?REV[id]:{}, {d,m:p.m,k:p.k,r0:p.r,g:f.geometry.coordinates,t:Date.now()});
   if(reason!==undefined) REV[id].r=reason; if(note!==undefined) REV[id].note=note;
   saveRev(); paintReviews();
 }
 // networks joined by your approved links (and by reviews already built into the data)
 function groupNet(id){
   const par={}, find=x=>{ while(par[x]!==undefined && par[x]!==x) x=par[x]; return x; };
-  for(const r of Object.values(REV)) if(r.d==='y' && r.a && r.b){ const a=find(r.a), b=find(r.b); if(a!==b) par[a]=b; }
+  const byId={}; for(const f of (LINKS?LINKS.features:[])) byId[f.properties.id]=f.properties;
+  for(const [lid,r] of Object.entries(REV)){ const q=byId[lid]; if(r.d==='y' && q && !q.rv && q.a && q.b){ const a=find(q.a), b=find(q.b); if(a!==b) par[a]=b; } }
   const root=find(id), ids=new Set(); for(const n of NETS.big) if(find(n.id)===root) ids.add(n.id); ids.add(id);
   const base=NETS.byId[id], g=Object.assign({},base,{ids,id});
   if(ids.size>1){ const ms=[...ids].map(i=>NETS.byId[i]).filter(Boolean);
@@ -1148,12 +1177,13 @@ async function startReview(fromId){
   RVI=fromId? Math.max(0,RVL.findIndex(f=>f.properties.id===fromId)) : Math.max(0,RVL.findIndex(f=>!REV[f.properties.id]));
   if(FOCUS) exitFocus();
   closeCard(); $('#menu').classList.add('hidden'); document.body.classList.add('reviewing');
-  for(const id of ['net-links','net-links-pt']){ map.setFilter(id,null); map.setLayoutProperty(id,'visibility','visible'); map.setLayerZoomRange(id,0,24); }
+  for(const id of ['net-links','net-links-pt']) map.setLayoutProperty(id,'visibility','none');
   if(!map.getLayer('rev-a')){
     const w=['interpolate',['linear'],['zoom'],10,8,16,16];
     map.addLayer({id:'rev-a',type:'line',source:'routes',filter:['==',['get','nw'],-1],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#18b84a','line-width':w,'line-opacity':0.55}},'routes-halo');
     map.addLayer({id:'rev-b',type:'line',source:'routes',filter:['==',['get','nw'],-1],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#c03cff','line-width':w,'line-opacity':0.55}},'routes-halo');
-    map.addLayer({id:'rev-link',type:'line',source:'netlinks',filter:['==',['get','id'],''],layout:{'line-cap':'round'},paint:{'line-color':'#ffe600','line-width':['interpolate',['linear'],['zoom'],10,8,16,16],'line-opacity':0.6}},'net-links');
+    map.addSource('rev-ends',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+    map.addLayer({id:'rev-ends',type:'circle',source:'rev-ends',paint:{'circle-radius':['interpolate',['linear'],['zoom'],10,9,16,18],'circle-color':'rgba(0,0,0,0)','circle-stroke-color':'#ffe600','circle-stroke-width':2.5}});
   }
   placeReview(); revShow();
 }
@@ -1167,9 +1197,12 @@ function revShow(){
   const sa=el('span','rva',A?`#${A.id} ${A.n} (${A.mi.toLocaleString()} mi)`:'#'+p.a), sb=el('span','rvb',B?`#${B.id} ${B.n} (${B.mi.toLocaleString()} mi)`:'#'+p.b);
   $('#rvNets').append(sa,document.createTextNode(' ↔ '),sb);
   $('#rvMine').textContent=mine?`Your review: ${mine.d==='y'?'connects':'doesn\'t connect'}${mine.r?' – '+mine.r:''}`:'';
-  map.setFilter('rev-a',['==',['get','nw'],p.a]); map.setFilter('rev-b',['==',['get','nw'],p.b]); map.setFilter('rev-link',['==',['get','id'],p.id]);
+  map.setFilter('rev-a',['==',['get','nw'],p.a]); map.setFilter('rev-b',['==',['get','nw'],p.b]);
+  const e2=p.e?(typeof p.e==='string'?JSON.parse(p.e):p.e):[f.geometry.coordinates[0],f.geometry.coordinates.at(-1)];
+  map.getSource('rev-ends').setData({type:'FeatureCollection',features:e2.map(c=>({type:'Feature',properties:{},geometry:{type:'Point',coordinates:c}}))});
   const c=f.geometry.coordinates, xs=c.map(q=>q[0]), ys=c.map(q=>q[1]), pad=0.004;
-  map.fitBounds([[Math.min(...xs)-pad,Math.min(...ys)-pad],[Math.max(...xs)+pad,Math.max(...ys)+pad]],{padding:{top:200,bottom:40,left:30,right:30},maxZoom:16,duration:600});
+  const cam=map.cameraForBounds([[Math.min(...xs)-pad,Math.min(...ys)-pad],[Math.max(...xs)+pad,Math.max(...ys)+pad]],{padding:{top:220,bottom:40,left:30,right:30},maxZoom:16});
+  if(cam) map.jumpTo(cam);
 }
 function revPick(d){
   const f=RVL[RVI]; if(!f) return; RVPENDING=d; decide(f.properties.id,d);
@@ -1179,7 +1212,7 @@ function revPick(d){
 function revNext(){ const f=RVL[RVI]; if(f&&RVPENDING){ const n=$('#rvNote').value.trim(); if(n) decide(f.properties.id,RVPENDING,undefined,n); } RVI=Math.min(RVL.length,RVI+1); revShow(); }
 function exitReview(){
   document.body.classList.remove('reviewing'); for(const id of ['rev-a','rev-b']) map.getLayer(id)&&map.setFilter(id,['==',['get','nw'],-1]);
-  map.getLayer('rev-link')&&map.setFilter('rev-link',['==',['get','id'],'']); setLinks();
+  map.getSource('rev-ends')&&map.getSource('rev-ends').setData({type:'FeatureCollection',features:[]}); setLinks();
 }
 function placeReview(){ $('#review').style.top=($('#bar').getBoundingClientRect().bottom+6)+'px'; }
 addEventListener('resize',placeReview);

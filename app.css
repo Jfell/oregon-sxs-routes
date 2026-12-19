@@ -141,3 +141,9 @@ body.reviewing #focus{display:none}
 #review .chip.yes{background:#18b84a;border-color:#18b84a}#review .chip.no{background:#6b6f74;border-color:#6b6f74}
 #review input{flex:1;min-width:0;font-size:16px;border-radius:18px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;padding:6px 12px}
 #rvMine{margin-top:4px;opacity:.9}#rvMine:empty{display:none}
+
+#basepick{position:fixed;right:8px;top:110px;z-index:8;background:#fff;color:#111;border-radius:12px;padding:10px;box-shadow:0 4px 18px #0004;width:min(300px,calc(100% - 16px))}
+#basepick.hidden{display:none}#basepick h3{margin:2px 4px 6px;font-size:15px}
+#basepick button{display:block;width:100%;text-align:left;border:1px solid #ddd;background:#fafafa;border-radius:10px;padding:9px 10px;margin:5px 0;font-size:15px;font-weight:600;min-height:44px}
+#basepick button small{display:block;font-weight:400;color:#666;font-size:12.5px}
+#basepick button.on{border-color:#0a63ff;background:#e8f0ff}

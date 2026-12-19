@@ -77,7 +77,7 @@ Magnifier button in the header. Searches the offline index `data/search.json` (t
 
 ## Riding networks (zones/)
 - `zones2.py` groups legal SxS routes into connected networks, using topology only:
-  - Legal routes connect where they touch, within 15 m (the source data's digitizing precision).
+  - Legal routes connect where they touch, within 25 m (the source data's digitizing precision). This was raised from 15 m after the first reviews: all 12 reviewed gaps of 15–23 m were real junctions.
   - Two legal routes also connect where they meet the same non-SxS road at the same spot (contact points within 30 m along it). That's crossing at an intersection, ORS 821.200.
   - No distance snapping.
 - Near-misses are recorded as links rather than joined. Each link is either a jog along one non-SxS road (highway-legal-only, state highway, paved Malheur/W-W mainline, closed, private, BLM-on-private) or a gap in the mapped roads under 150 m.
@@ -97,3 +97,12 @@ Magnifier button in the header. Searches the offline index `data/search.json` (t
   - Decisions are stored on the phone (localStorage `linkrev`), keyed by link id (`kind@lon,lat`).
   - Approved links merge networks locally: focus covers the merged group.
   - "Send my reviews" shares or copies a JSON file. Committed as `data/link_reviews.json` (`{id:{d,r,note,g,...}}`), it feeds the rebuild: `zones2.py` joins approved links, and `tag.py` marks reviewed links (`rv`).
+
+## Base maps
+- The Imagery/Topo chip opens a picker with five maps: USGS imagery (z16), Esri World Imagery (z19), Esri Clarity (z19), USGS Topo (z16) and Esri World Topo (z19).
+- The choice is saved (`localStorage base`).
+- Offline save uses the current base map.
+
+## Memory
+- Route tiles are kept in memory only near the view, plus the focused network's tiles.
+- When more than 6 tiles are loaded, the least recently seen are dropped (`evictTiles`). This stops iOS from killing the app on long trips around the map, e.g. near-miss review.
