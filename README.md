@@ -76,7 +76,7 @@ Magnifier button in the header. Searches the offline index `data/search.json` (t
 - Runs before spurs.py.
 
 ## Riding networks (zones/)
-- `/home/claude/zones/zones.py 40 strict` groups legal SxS routes into connected networks. Two routes connect at a shared junction, or where a dead end comes within 40 m of another legal route (covers 90° highway crossings, ORS 821.200).
+- `/home/claude/zones/zones.py 40 strict` groups legal SxS routes into connected networks. Two routes connect where they touch or cross anywhere along their length, where a dead end comes within 40 m of another legal route (covers 90° highway crossings, ORS 821.200), or where both meet the same highway-legal-only road within 120 m of each other (a short jog at a junction; MVUM segment ends are often digitized off the junction).
 - BLM roads through private parcels are left out of the networks.
 - `build.py` names each network and summarizes it.
 - `tag.py` writes `nw` (network rank id) onto every legal route feature and writes `data/networks.json`: `big` holds full records for networks of 5+ mi, and `mi` holds miles by id.
