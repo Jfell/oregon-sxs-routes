@@ -126,3 +126,5 @@ body.focused #focus{display:block}
 #focus .chip.on{background:#fff;color:#1f3d2b}
 #fMsg{font-size:12.5px;margin-top:4px;opacity:.9}#fMsg:empty{display:none}
 .netline{background:#e9f5ec;border:1px solid #b7dfc2;border-radius:10px;padding:8px 10px;margin:0 0 8px;font-size:14px;display:flex;flex-direction:column;gap:6px;align-items:flex-start;width:100%}
+
+.nlinks{margin:4px 0 8px;padding-left:18px;font-size:13.5px}.nlinks li{margin:2px 0}

@@ -129,6 +129,7 @@ map.on('click', e=>{
   const ph = map.getLayer('poi') ? map.queryRenderedFeatures(b,{layers:['poi']}) : [];
   if(ph.length){ showPoi(ph[0]); return; }
   if(map.getLayer('imports')){ const ih=map.queryRenderedFeatures(b,{layers:['imports-pts','imports']}); if(ih.length){ showImport(ih[0], e.lngLat, b); return; } }
+  if(map.getLayer('net-links') && map.getLayoutProperty('net-links','visibility')!=='none'){ const lh=map.queryRenderedFeatures([[e.point.x-12,e.point.y-12],[e.point.x+12,e.point.y+12]],{layers:['net-links-pt','net-links']}); if(lh.length){ showLinkCard(lh[0].properties); return; } }
   if(map.getLayer('net-area') && map.getLayoutProperty('net-area','visibility')!=='none' && map.getZoom()<10.5){ const nh=map.queryRenderedFeatures(b,{layers:['net-area','net-label']}); if(nh.length){ showNetCard(+nh[0].properties.id); return; } }
   if(map.getLayer('ov') && map.getLayoutProperty('ov','visibility')!=='none'){ const oh=map.queryRenderedFeatures(b,{layers:['ov']}); if(oh.length){ const q=oh[0].properties; toast(`${q.n} – ${q.km} km route. Zooming in for details…`,2500); map.easeTo({center:e.lngLat,zoom:Math.max(DETZ().ovOff+0.6,map.getZoom()+2)}); return; } }
   let hits = map.queryRenderedFeatures(b,{layers:['routes']});
@@ -377,7 +378,7 @@ $('#lPoi').onchange=e=>{ LAY.poi=e.target.checked; store.set('layers',LAY); poiF
 $('#lCamp').onchange=e=>{ LAY.camp=e.target.checked; store.set('layers',LAY); poiFilter(); syncChip(); };
 $('#lFsc').checked=LAYF; $('#lFsc').onchange=e=>{ LAYF=LAY.fsc=e.target.checked; store.set('layers',LAY); lastThr=-1; applySpur(); };
 $('#lPriv').checked=LAYP; $('#lPriv').onchange=e=>{ LAYP=LAY.priv=e.target.checked; store.set('layers',LAY); lastThr=-1; applySpur(); };
-$('#lNet').checked=!!LAY.net; $('#lNet').onchange=e=>{ LAY.net=e.target.checked; store.set('layers',LAY); setNetAreas(); syncChip(); };
+$('#lNet').checked=!!LAY.net; $('#lNet').onchange=e=>{ LAY.net=e.target.checked; store.set('layers',LAY); setNetAreas(); setLinks(); syncChip(); };
 if(LAY.wild===undefined) LAY.wild=true; $('#lWild').checked=LAY.wild; $('#lWild').onchange=e=>{ LAY.wild=e.target.checked; store.set('layers',LAY); setWild(); syncChip(); };
 $('#lStage').checked=LAY.stage; $('#lPoi').checked=!!LAY.poi; $('#lCamp').checked=!!LAY.camp;
 map.on('load',()=>setTimeout(()=>{ for(const [k,id] of [['blm','lBlm'],['tma','lTma'],['own','lOwn']]) if(LAY[k]){ $('#'+id).checked=true; $('#'+id).dispatchEvent(new Event('change')); } },1500));
@@ -985,13 +986,13 @@ async function focusNetwork(id, opts={}){
   $('#fAll').setAttribute('aria-pressed','false'); $('#fAll').classList.remove('on');
   document.body.classList.add('focused'); $('#fMsg').textContent=''; placeFocus();
   setFocusOpacity(); map.getSource('routes').setData(routesData());
-  lastThr=-1; applySpur(); await loadTilesInView();
+  lastThr=-1; applySpur(); setLinks(); await loadTilesInView();
   const nb=offlineNet(); $('#fSave').textContent=`Save offline (~${Math.max(1,Math.round(nb.mb))} MB)`;
   if(!opts.keepView) map.fitBounds([[n.b[0],n.b[1]],[n.b[2],n.b[3]]],{padding:{top:120,bottom:60,left:30,right:30},maxZoom:12.5});
 }
 function exitFocus(){
   FOCUS=null; FOCUS_ALL=false; store.set('focus',0); document.body.classList.remove('focused');
-  setFocusOpacity(); map.getSource('routes').setData(routes); lastThr=-1; applySpur(); loadTilesInView();
+  setFocusOpacity(); map.getSource('routes').setData(routes); lastThr=-1; applySpur(); setLinks(); loadTilesInView();
 }
 const OP0={};
 function setFocusOpacity(){
@@ -1057,15 +1058,56 @@ async function showNetCard(id){
   const n=NETS.byId[id]; if(!n) return; closeCard();
   $('#cKind').textContent='Riding network'; $('#cKind').style.setProperty('--k','#2b8a3e');
   $('#cName').textContent=`#${n.id} ${n.n}`; const t=$('#cToday'); t.textContent=`${n.mi.toLocaleString()} mi of legal routes, all connected`; t.className='today open';
-  $('#cDesc').textContent='You can ride anywhere in this network without using a road closed to SxS. Highway crossings are counted where routes meet at the right-of-way.';
+  $('#cDesc').textContent='You can ride anywhere in this network without using a road closed to SxS. Routes join only where they touch, or cross a road at the same intersection.';
   const box=$('#cSheets'); box.innerHTML=''; const dl=document.createElement('dl'); dl.className='pinfo';
   const add=(k,v)=>{ if(v){ dl.appendChild(el('dt','',k)); dl.appendChild(el('dd','',v)); } };
   add('Managed by',Object.entries(n.mg||{}).map(([k,v])=>`${k} ${v.toLocaleString()} mi`).join(', ')); add('Counties',n.co); add('Seasonal',n.s?`${n.s} mi open part of the year`:'none');
   box.appendChild(dl);
+  try{ const d=await loadLinks(); const ls=d.features.filter(x=>x.properties.a===n.id||x.properties.b===n.id).sort((x,y)=>x.properties.m-y.properties.m).slice(0,6);
+    if(ls.length){ box.appendChild(el('div','small','Almost connects to (not counted):'));
+      const ul=document.createElement('ul'); ul.className='nlinks';
+      for(const x of ls){ const q=x.properties, o=NETS.byId[q.a===n.id?q.b:q.a]; const li=document.createElement('li');
+        li.textContent=`${o?'#'+o.id+' '+o.n+' ('+o.mi.toLocaleString()+' mi)':'#'+(q.a===n.id?q.b:q.a)} – ${q.k==='gap'?fmtLen(q.m)+' gap, no mapped road':fmtLen(q.m)+' on '+q.r+' ('+LKIND[q.k]+')'}`; ul.appendChild(li); }
+      box.appendChild(ul); } }catch(e){}
   const row=el('div','row'); const f=el('button','btn','Focus on this network'); f.onclick=()=>focusNetwork(n.id); row.appendChild(f);
   const z=el('button','btn ghost','Zoom to it'); z.onclick=()=>{ closeCard(); map.fitBounds([[n.b[0],n.b[1]],[n.b[2],n.b[3]]],{padding:60,maxZoom:12}); }; row.appendChild(z);
   box.appendChild(row); $('#cSrc').textContent='Built from Forest Service MVUM, BLM route designations and county ATV ordinances. Check posted signs and closures.';
   $('#card').classList.remove('hidden');
 }
-map.on('load',()=>setTimeout(()=>{ if($('#lNet').checked) setNetAreas(); },1200));
+map.on('load',()=>setTimeout(()=>{ if($('#lNet').checked){ setNetAreas(); setLinks(); } },1200));
+
+/* ---------- near-links between networks: where two networks almost meet, and what's in the way ---------- */
+const LKIND={nosxs:'highway-legal-only road',hwy:'state highway',paved:'paved FS road, SxS not confirmed',check:'FS passenger-car road, SxS not confirmed',closed:'closed FS road',private:'private road',blmprivate:'BLM road on private land',gap:'no mapped road'};
+let linksP=null;
+function loadLinks(){
+  return linksP||(linksP=fetch('data/network_links.geojson').then(r=>r.json()).then(d=>{
+    map.addSource('netlinks',{type:'geojson',data:d});
+    map.addLayer({id:'net-links',type:'line',source:'netlinks',layout:{'line-cap':'round',visibility:'none'},paint:{'line-color':'#ff6a13','line-width':['interpolate',['linear'],['zoom'],7,2,13,5],'line-dasharray':[1,1.4]}});
+    map.addLayer({id:'net-links-pt',type:'circle',source:'netlinks',layout:{visibility:'none'},paint:{'circle-radius':['interpolate',['linear'],['zoom'],7,4,13,8],'circle-color':'#fff','circle-stroke-color':'#ff6a13','circle-stroke-width':3}});
+    return d;
+  }).catch(e=>{ linksP=null; throw e; }));
+}
+// links show with the network-areas layer (zoom 7+) and, in focus, the focused network's links at any zoom
+async function setLinks(){
+  const want=$('#lNet').checked||FOCUS;
+  if(!want && !linksP) return;
+  try{ await loadLinks(); }catch(e){ return; }
+  const f=FOCUS?['any',['==',['get','a'],FOCUS.id],['==',['get','b'],FOCUS.id]]:true;
+  for(const id of ['net-links','net-links-pt']){ map.setFilter(id,f===true?null:f); map.setLayoutProperty(id,'visibility',want?'visible':'none'); map.setLayerZoomRange(id,FOCUS?0:7,24); }
+  if(map.getLayer('net-links-pt')) map.moveLayer('net-links'), map.moveLayer('net-links-pt');
+}
+function fmtLen(m){ return m<300?`${Math.round(m*3.281)} ft (${m} m)`:`${(m/1609.34).toFixed(m<1609?2:1)} mi`; }
+async function showLinkCard(p){
+  try{ await loadNets(); }catch(e){}
+  const A=NETS&&NETS.byId[p.a], B=NETS&&NETS.byId[p.b]; closeCard();
+  $('#cKind').textContent='Networks almost meet'; $('#cKind').style.setProperty('--k','#ff6a13');
+  $('#cName').textContent=`${A?'#'+A.id+' '+A.n:'#'+p.a} ↔ ${B?'#'+B.id+' '+B.n:'#'+p.b}`;
+  const t=$('#cToday'); t.className='today closed'; t.textContent=p.k==='gap'?`${fmtLen(+p.m)} gap – no mapped road`:`${fmtLen(+p.m)} on ${p.r} – ${LKIND[p.k]}`;
+  $('#cDesc').textContent=p.t+' The app keeps these as two separate networks.';
+  const box=$('#cSheets'); box.innerHTML=''; const row=el('div','row');
+  for(const N of [A,B]) if(N && (!FOCUS||FOCUS.id!==N.id)){ const b=el('button','btn',`Focus #${N.id} ${N.n}`); b.onclick=()=>focusNetwork(N.id); row.appendChild(b); }
+  box.appendChild(row);
+  $('#cSrc').textContent='Networks only join where legal routes touch or cross a road at the same spot.';
+  $('#card').classList.remove('hidden');
+}
 }

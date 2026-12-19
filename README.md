@@ -76,12 +76,19 @@ Magnifier button in the header. Searches the offline index `data/search.json` (t
 - Runs before spurs.py.
 
 ## Riding networks (zones/)
-- `/home/claude/zones/zones.py 40 strict` groups legal SxS routes into connected networks. Two routes connect where they touch or cross anywhere along their length, where a dead end comes within 40 m of another legal route (covers 90° highway crossings, ORS 821.200), or where both meet the same highway-legal-only road within 120 m of each other (a short jog at a junction; MVUM segment ends are often digitized off the junction).
-- BLM roads through private parcels are left out of the networks.
-- `build.py` names each network and summarizes it.
-- `tag.py` writes `nw` (network rank id) onto every legal route feature and writes `data/networks.json`: `big` holds full records for networks of 5+ mi, and `mi` holds miles by id.
-- The app's route cards show the network. "Focus on this network":
-  - loads only that network's tiles, at any zoom;
-  - draws only it, with no spur thinning;
-  - can save its routes, official maps and corridor base-map tiles offline.
-- Networks of 25+ mi are searchable.
+- `zones2.py` groups legal SxS routes into connected networks, using topology only:
+  - Legal routes connect where they touch, within 15 m (the source data's digitizing precision).
+  - Two legal routes also connect where they meet the same non-SxS road at the same spot (contact points within 30 m along it). That's crossing at an intersection, ORS 821.200.
+  - No distance snapping.
+- Near-misses are recorded as links rather than joined. Each link is either a jog along one non-SxS road (highway-legal-only, state highway, paved Malheur/W-W mainline, closed, private, BLM-on-private) or a gap in the mapped roads under 150 m.
+- `build.py` names and summarizes the networks.
+- `tag.py` writes:
+  - `nw` on every legal route;
+  - `data/networks.json`;
+  - `data/network_links.geojson` (links where both networks are 5+ mi and one is 25+).
+- `areas.py` writes `data/network_areas.geojson` (shaded footprints of the 50+ mi networks).
+- App behavior:
+  - Route cards show the route's network.
+  - Focus mode loads and draws only that network, plus its links.
+  - The Riding networks layer shows the shaded areas and the links.
+  - Tapping a link opens a card with its distance, the road and its status.
