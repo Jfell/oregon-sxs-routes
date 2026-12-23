@@ -410,7 +410,7 @@ $('#lNet').checked=!!LAY.net; $('#lNet').onchange=e=>{ LAY.net=e.target.checked;
 if(LAY.wild===undefined) LAY.wild=true; $('#lWild').checked=LAY.wild; $('#lWild').onchange=e=>{ LAY.wild=e.target.checked; store.set('layers',LAY); setWild(); syncChip(); };
 $('#lStage').checked=LAY.stage; $('#lPoi').checked=!!LAY.poi; $('#lCamp').checked=!!LAY.camp;
 map.on('load',()=>setTimeout(()=>{ for(const [k,id] of [['blm','lBlm'],['tma','lTma'],['own','lOwn']]) if(LAY[k]){ $('#'+id).checked=true; $('#'+id).dispatchEvent(new Event('change')); } },1500));
-$('#btnMenu').onclick=()=>togglePanel('menu');
+$('#btnMenu').onclick=()=>{ togglePanel('menu'); revCount(); };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{ const id=b.dataset.close; if(id==='card') closeCard(); else $('#'+id).classList.add('hidden'); });
 
 
@@ -1154,7 +1154,8 @@ function loadSug(){ return sugP||(sugP=fetch('data/link_suggest.json').then(r=>r
 const SORD={y:0,c:1,n:2,l:3,u:4};
 const RVR={y:['Roads meet – map is a little off','OK to cross here','That road is open to SxS','Other'],n:['Really not connected','Gated or closed','Private / no access','Other']};
 function saveRev(){ store.set('linkrev',REV); revCount(); }
-function revCount(){ const open=LINKS?LINKS.features.filter(f=>!f.properties.rv):[], n=open.filter(f=>REV[f.properties.id]).length, t=open.length||358; const e=$('#rvCount'); if(e) e.textContent=`${n} of ${t} reviewed`+(n?` · ${Object.values(REV).filter(r=>r.d==='y').length} connect`:''); }
+function revCount(){ if(!LINKS){ const e=$('#rvCount'); if(e) e.textContent=''; if(map.loaded()) loadLinks().then(()=>revCount()).catch(()=>{}); return; }
+  const open=LINKS?LINKS.features.filter(f=>!f.properties.rv):[], n=open.filter(f=>REV[f.properties.id]).length, t=open.length||358; const e=$('#rvCount'); if(e) e.textContent=`${n} of ${t} reviewed`+(n?` · ${Object.values(REV).filter(r=>r.d==='y').length} connect`:''); }
 function paintReviews(){ if(!map.getSource('netlinks')||!LINKS) return; for(const f of LINKS.features){ const r=REV[f.properties.id]; map.setFeatureState({source:'netlinks',id:f.properties.id},{rv:r?r.d:null}); } revCount(); }
 function decide(id,d,reason,note){
   const f=LINKS&&LINKS.features.find(x=>x.properties.id===id); if(!f) return; const p=f.properties;
@@ -1179,7 +1180,12 @@ async function startReview(fromId){
   try{ await loadNets(); await loadLinks(); await loadSug(); }catch(e){ toast('Near-misses need a connection once.'); return; }
   const pf=$('#rvOrder').value==='picks', so=p=>{ const g=SUG[p.id]; return g?SORD[g.s]:5; };
   RVL=LINKS.features.filter(f=>!f.properties.rv).sort((x,y)=>pf?(so(x.properties)-so(y.properties))||(x.properties.m-y.properties.m):x.properties.m-y.properties.m);
-  RVI=fromId? Math.max(0,RVL.findIndex(f=>f.properties.id===fromId)) : Math.max(0,RVL.findIndex(f=>!REV[f.properties.id]));
+  // resume right after the last one you looked at; skipped ones come back once you reach the end
+  let last=null; try{ last=localStorage.getItem('rvLast'); }catch(e){}
+  const li=last?RVL.findIndex(f=>f.properties.id===last):-1, open=i=>!REV[RVL[i].properties.id];
+  let start=-1; for(let i=Math.max(0,li); i<RVL.length; i++) if(open(i)){ start=i; break; }
+  if(start<0) for(let i=0; i<RVL.length; i++) if(open(i)){ start=i; break; }
+  RVI=fromId? Math.max(0,RVL.findIndex(f=>f.properties.id===fromId)) : Math.max(0,start);
   if(FOCUS) exitFocus();
   closeCard(); $('#menu').classList.add('hidden'); document.body.classList.add('reviewing'); $('#rvSug').innerHTML='';
   for(const id of ['net-links','net-links-pt']) map.setLayoutProperty(id,'visibility','none');
@@ -1194,9 +1200,12 @@ async function startReview(fromId){
 }
 function revShow(){
   RVPENDING=null; $('#rvReasons').innerHTML=''; $('#rvNote').value=''; $('#rvStep2').hidden=true;
+  if(RVI>=RVL.length){ const k=RVL.findIndex(x=>!REV[x.properties.id]); if(k>=0) RVI=k; }
   const f=RVL[RVI]; if(!f){ $('#rvTitle').textContent='All done 🎉'; return; }
   const p=f.properties, A=NETS.byId[p.a], B=NETS.byId[p.b], mine=REV[p.id];
-  $('#rvPos').textContent=`${RVI+1} of ${RVL.length}`;
+  try{ localStorage.setItem('rvLast',p.id); }catch(e){}
+  const done=RVL.filter(x=>REV[x.properties.id]).length, skipped=RVL.slice(0,RVI).filter(x=>!REV[x.properties.id]).length;
+  $('#rvPos').textContent=`${RVI+1} of ${RVL.length} · ${done} reviewed`+(skipped?` · ${skipped} skipped earlier`:'');
   $('#rvTitle').textContent=p.k==='gap'?`${fmtLen(p.m)} gap – no mapped road`:`${fmtLen(p.m)} on ${p.r} – ${LKIND[p.k]}`;
   $('#rvNets').innerHTML='';
   const sa=el('span','rva',A?`#${A.id} ${A.n} (${A.mi.toLocaleString()} mi)`:'#'+p.a), sb=el('span','rvb',B?`#${B.id} ${B.n} (${B.mi.toLocaleString()} mi)`:'#'+p.b);

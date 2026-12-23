@@ -260,8 +260,8 @@
 "m": 63
 },
 "gap@-122.3488,42.1664": {
-"s": "u",
-"t": "Can't tell from imagery \u2013 canopy or shadow hides the ground.",
+"s": "y",
+"t": "Canopy hides the ground, but every canopy gap under 75 m you've reviewed connected (18 of 18).",
 "m": 63
 },
 "gap@-117.9447,43.6245": {
