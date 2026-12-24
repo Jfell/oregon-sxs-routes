@@ -126,6 +126,9 @@
 <section id="menu" class="hidden">
   <p class="small" id="bootInfo"></p>
   <button class="x" data-close="menu" aria-label="Close">×</button>
+  <h3>Offline storage</h3>
+  <p class="small" id="stInfo">Map tiles you've viewed or saved are kept on this phone.</p>
+  <div class="row"><button class="btn ghost" id="stShow">Show</button><button class="btn ghost" id="stClear">Clear map tiles</button></div>
   <h3>Near-miss review</h3>
   <p class="small">Places where two riding networks almost meet. Mark each one as connecting or not – the ones you approve join the networks on this phone, and sending them back lets the map learn from them. <b id="rvCount"></b></p>
   <label class="small">Order <select id="rvOrder"><option value="picks">Claude's picks first (imagery-checked)</option><option value="dist">Shortest gap first</option></select></label>
@@ -185,7 +188,6 @@
 </section>
 
 <script src="lib/maplibre-gl.js"></script>
-<script src="lib/pdf.min.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -130,3 +130,12 @@ Magnifier button in the header. Searches the offline index `data/search.json` (t
 - Focus loads a whole network only when it spans 16 or fewer quarter tiles; bigger networks load what's in view.
 - ☰ shows "Last open: routes on screen after N s (map ready M s)", measured on the phone.
 - The app starts on MapLibre's `style.load`, through `onReady()`, instead of `load`. `load` waits for the first base-map tiles, so a slow USGS or Esri tile server held the routes back. With base-map tiles delayed 20 s, routes now show in 0.5 s instead of 21 s.
+
+## Service worker caches
+- `shell-vN` holds the app and data, served stale-while-revalidate and keyed by origin+path.
+- `map-tiles` holds tiles the user saved for offline.
+- `tiles-recent` holds tiles seen while browsing, capped at 4,000 (trimmed to 3,000).
+- `mvum-pdfs` holds official maps and saved data.
+- Every lookup opens one named cache and matches the exact URL. The old code used global `caches.match(..., {ignoreSearch:true})`, which scans every entry in every cache. In WebKit that made each request crawl once tens of thousands of tiles had been cached: a 10 s black screen plus 20 s white screen before the app's own code even ran. With 30,000 cached tiles in Chrome, open time went from 1.8–2.6 s to 0.6–0.9 s.
+- pdf.js loads only when an official map is first opened.
+- ☰ › Offline storage shows the cache counts and can clear the map tiles.

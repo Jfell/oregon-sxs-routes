@@ -262,8 +262,10 @@ async function sheetsAt(lon,lat,kind){
 }
 
 /* ---------- MVUM viewer (official PDF rendered by pdf.js + removable color layer) ---------- */
-const pdfjs = window['pdfjs-dist/build/pdf'];
-pdfjs.GlobalWorkerOptions.workerSrc = 'lib/pdf.worker.min.js';
+// pdf.js loads only when an official map is first opened (it isn't needed to start the app)
+let pdfjsP=null;
+function getPdfjs(){ return pdfjsP||(pdfjsP=new Promise((ok,bad)=>{ const sc=document.createElement('script'); sc.src='lib/pdf.min.js';
+  sc.onload=()=>{ const p=window['pdfjs-dist/build/pdf']; p.GlobalWorkerOptions.workerSrc='lib/pdf.worker.min.js'; ok(p); }; sc.onerror=()=>{ pdfjsP=null; bad(new Error('pdf.js')); }; document.head.appendChild(sc); })); }
 const V = {sheet:null, page:null, z:1, cx:0, cy:0, R:null, task:null, color:true, pin:null, docs:{}};
 const stage=$('#vStage'), cv=$('#vCanvas'), svg=$('#vSvg');
 async function openViewer(s, lon, lat, color){
@@ -277,7 +279,7 @@ async function openViewer(s, lon, lat, color){
   V.z = Math.max(0.6, Math.min(2.2, stage.clientWidth/650));
   cv.width=1; svg.innerHTML='';
   try{
-    if(!V.docs[s.id]) V.docs[s.id]=pdfjs.getDocument({url:s.pdf, disableRange:true, disableStream:true}).promise;
+    if(!V.docs[s.id]) V.docs[s.id]=getPdfjs().then(pdfjs=>pdfjs.getDocument({url:s.pdf, disableRange:true, disableStream:true}).promise);
     const doc=await V.docs[s.id]; V.page=await doc.getPage(1);
     let made=''; try{ const m=await doc.getMetadata(); const d=(m.info&&m.info.CreationDate)||''; made=d.slice(2,6)+'-'+d.slice(6,8)+'-'+d.slice(8,10); }catch(e){}
     $('#vSub').textContent = `${isB?'Official '+s.forest+' map':'Official USDA Forest Service MVUM'}${made?' · file dated '+made:''}`;
@@ -1272,4 +1274,17 @@ $('#rvSend').onclick=async()=>{
 };
 $('#rvClear').onclick=()=>{ if(!confirm('Clear all your near-miss reviews on this phone?')) return; REV={}; saveRev(); paintReviews(); };
 setTimeout(revCount,1500);
+
+/* ---------- offline storage: see and clear cached map tiles ---------- */
+async function storageInfo(){
+  const out=[];
+  for(const [name,label] of [['map-tiles','Saved map tiles'],['tiles-recent','Recently viewed tiles'],['mvum-pdfs','Saved official maps & data']]){
+    try{ const n=(await (await caches.open(name)).keys()).length; out.push(`${label}: ${n.toLocaleString()}`); }catch(e){}
+  }
+  try{ const e=await navigator.storage.estimate(); out.push(`Using ${(e.usage/1e6).toFixed(0)} MB`); }catch(e){}
+  $('#stInfo').textContent=out.join(' · ');
+}
+$('#stShow').onclick=storageInfo;
+$('#stClear').onclick=async()=>{ if(!confirm('Delete all cached map tiles (saved and recently viewed)? Routes and official maps stay. You can save areas offline again.')) return;
+  await caches.delete('map-tiles'); await caches.delete('tiles-recent'); storageInfo(); toast('Map tile cache cleared'); };
 }
