@@ -122,3 +122,10 @@ Magnifier button in the header. Searches the offline index `data/search.json` (t
 - The service worker serves app files and data from its cache immediately and refreshes them in the background (stale-while-revalidate). Opening never waits on the network, and updates show on the next open. Before, every file was network-first with a 5 s timeout. In a test on a weak connection (600 ms latency, about 150 KB/s) right after an update, routes appeared after 24.5 s with the old approach and 1.2 s with the new one.
 - County ATV roads are tiled into `data/croads/` by `zones/pack_county.py` and listed in `routes_index.json`, so the app loads only the tiles in view. They used to load as one 3.3 MB file at every start.
 - Route tiles in the actual view load first, and each tile is drawn as soon as it arrives.
+- Two tile levels, built by `zones/split_tiles.py` (last pipeline step):
+  - `data/rq/`: quarter-degree tiles with every road, including county roads; at most about 1 MB each, 104 MB total. Loaded at zoom >= mjOnly.
+  - `data/rm/`: one-degree tiles with only the longer roads (mj >= 1), simplified; 7.5 MB total. Loaded below that zoom.
+  - The index lists them as `routes_index.json` `q`/`m`, and networks list their quarter tiles in `q`.
+- Memory is held to a budget of about 70k features near the view. Before, a view near Sublimity pulled 3–8 MB of route JSON (17–38k features); now it's 0.3–0.5 MB.
+- Focus loads a whole network only when it spans 16 or fewer quarter tiles; bigger networks load what's in view.
+- ☰ shows "Last open: routes on screen after N s", measured on the phone.

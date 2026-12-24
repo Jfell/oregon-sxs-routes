@@ -116,33 +116,44 @@ map.on('load', async ()=>{
 /* ---------- route tiles: load the 1-degree files the view needs ---------- */
 let RIDX=null, nextId=0; const tileState={};
 function prepFeats(fs){ for(const f of fs){ const p=f.properties; if(typeof p.d==='number') p.d=RIDX.descs[p.d]; p.l=shortName(p); f.id=nextId++; p.st=status(p); p.st0=p.c==='seasonal'?'open':p.c; } }
-// route tiles kept in memory: everything near the view (and the focused network); far tiles are dropped
-// so moving around the state (e.g. reviewing near-misses) doesn't build up until the phone kills the app
-const TF={}, SEEN={}, MAXT=6;
+// Route tiles. Zoomed in (>= mjOnly): quarter-degree tiles with every road (data/rq). Zoomed out: one-degree
+// tiles with only the longer roads (data/rm). Only tiles near the view stay in memory, under a feature budget,
+// so the phone never holds more than it needs.
+const TF={}, SEEN={}, BUDGET=70000; let ACT='';
+const qset=()=>RIDX.q||RIDX.tiles, mset=()=>RIDX.m||RIDX.tiles;
+function activeSet(){ const z=map.getZoom(); return (FOCUS&&FOCUS.small)||z>=DETZ().mjOnly ? 'q' : 'm'; }
 function evictTiles(changed){
-  const b=map.getBounds(), pad=0.3, now=Date.now();
+  const b=map.getBounds(), pad=0.25, now=Date.now(), act=activeSet();
   const near=t=>t.b[0]<=b.getEast()+pad && t.b[2]>=b.getWest()-pad && t.b[1]<=b.getNorth()+pad && t.b[3]>=b.getSouth()-pad;
-  for(const t of RIDX.tiles) if(TF[t.f] && near(t)) SEEN[t.f]=now;
-  const have=Object.keys(TF).filter(f=>tileState[f]==='ok');
-  if(have.length>MAXT){
-    const keep=new Set(FOCUS?FOCUS.t:[]);
-    const drop=have.filter(f=>!keep.has(f) && SEEN[f]<now).sort((a,c)=>SEEN[a]-SEEN[c]).slice(0,have.length-MAXT);
-    for(const f of drop){ delete TF[f]; delete tileState[f]; } if(drop.length) changed=true;
+  const L=act==='q'?qset():mset(), pre=act==='q'?'data/rq/':'data/rm/';
+  for(const t of L) if(TF[t.f] && near(t)) SEEN[t.f]=now;
+  const keep=new Set(FOCUS&&FOCUS.small?FOCUS.q:[]);
+  let have=Object.keys(TF), tot=have.reduce((a,f)=>a+TF[f].length,0);
+  if(tot>BUDGET){
+    for(const f of have.filter(f=>!keep.has(f) && SEEN[f]<now).sort((a,c)=>(a.startsWith(pre)-c.startsWith(pre))||(SEEN[a]-SEEN[c]))){
+      tot-=TF[f].length; delete TF[f]; delete tileState[f]; changed=true; if(tot<=BUDGET) break; }
   }
-  if(changed){ routes.features=[].concat(...Object.values(TF)); map.getSource('routes').setData(routesData()); }
+  if(act!==ACT){ ACT=act; changed=true; }
+  if(changed){ routes.features=[].concat(...Object.keys(TF).filter(f=>f.startsWith(pre)||!RIDX.q).map(f=>TF[f])); map.getSource('routes').setData(routesData()); }
+  if(changed && !window.__booted && routes.features.length){ window.__booted=1; const t=(performance.now()/1000).toFixed(1);
+    try{ localStorage.setItem('boot',JSON.stringify({t,at:Date.now(),sw:!!(navigator.serviceWorker&&navigator.serviceWorker.controller)})); }catch(e){} }
 }
 async function loadTilesInView(){
-  if(!RIDX) return; const b=map.getBounds(), z=map.getZoom();
-  const pad=z<9?0:0.25, W=b.getWest()-pad, E=b.getEast()+pad, S=b.getSouth()-pad, N=b.getNorth()+pad;
-  const need=FOCUS ? RIDX.tiles.filter(t=>!tileState[t.f] && (FOCUS.t.includes(t.f) || (FOCUS_ALL && t.b[0]<=E && t.b[2]>=W && t.b[1]<=N && t.b[3]>=S && z>=DETZ().tiles)))
-    : RIDX.tiles.filter(t=>!tileState[t.f] && t.b[0]<=E && t.b[2]>=W && t.b[1]<=N && t.b[3]>=S);
+  if(!RIDX) return; const b=map.getBounds(), z=map.getZoom(), act=activeSet();
+  const pad=act==='q'?0.1:0.25, W=b.getWest()-pad, E=b.getEast()+pad, S=b.getSouth()-pad, N=b.getNorth()+pad;
+  const inBox=t=>t.b[0]<=E && t.b[2]>=W && t.b[1]<=N && t.b[3]>=S;
+  let need;
+  if(FOCUS && FOCUS.small) need=qset().filter(t=>!tileState[t.f] && (FOCUS.q.includes(t.f) || (FOCUS_ALL && act==='q' && inBox(t))));
+  else{ if(z<DETZ().tiles){ evictTiles(false); return; } need=(act==='q'?qset():mset()).filter(t=>!tileState[t.f] && inBox(t)); }
   if(!need.length){ evictTiles(false); return; }
-  if(!FOCUS && z<DETZ().tiles) return;
   need.forEach(t=>tileState[t.f]='loading'); toast('Loading routes…',0);
-  // tiles in the actual view first; each one shows as soon as it arrives instead of waiting for all
+  // tiles in the actual view first; each one shows as soon as it arrives
   const inV=t=>t.b[0]<=b.getEast() && t.b[2]>=b.getWest() && t.b[1]<=b.getNorth() && t.b[3]>=b.getSouth();
   need.sort((x,y)=>inV(y)-inV(x));
-  await Promise.all(need.map(t=>fetch(t.f).then(x=>x.json()).then(d=>{ tileState[t.f]='ok'; const fs=d.features; prepFeats(fs); TF[t.f]=fs; SEEN[t.f]=Date.now(); evictTiles(true); }).catch(e=>{ delete tileState[t.f]; })));
+  let pend=null; const flush=()=>{ pend=null; evictTiles(true); };
+  await Promise.all(need.map(t=>fetch(t.f).then(x=>x.json()).then(d=>{ tileState[t.f]='ok'; const fs=d.features; prepFeats(fs); TF[t.f]=fs; SEEN[t.f]=Date.now();
+    if(!pend) pend=setTimeout(flush,120); }).catch(e=>{ delete tileState[t.f]; })));
+  if(pend){ clearTimeout(pend); flush(); }
   toast(FOCUS?`${FOCUS.n} – ${FOCUS.mi.toLocaleString()} mi loaded`:`${routes.features.length.toLocaleString()} routes loaded`);
 }
 window.loadTilesInView=loadTilesInView;
@@ -410,7 +421,8 @@ $('#lNet').checked=!!LAY.net; $('#lNet').onchange=e=>{ LAY.net=e.target.checked;
 if(LAY.wild===undefined) LAY.wild=true; $('#lWild').checked=LAY.wild; $('#lWild').onchange=e=>{ LAY.wild=e.target.checked; store.set('layers',LAY); setWild(); syncChip(); };
 $('#lStage').checked=LAY.stage; $('#lPoi').checked=!!LAY.poi; $('#lCamp').checked=!!LAY.camp;
 map.on('load',()=>setTimeout(()=>{ for(const [k,id] of [['blm','lBlm'],['tma','lTma'],['own','lOwn']]) if(LAY[k]){ $('#'+id).checked=true; $('#'+id).dispatchEvent(new Event('change')); } },1500));
-$('#btnMenu').onclick=()=>{ togglePanel('menu'); revCount(); };
+$('#btnMenu').onclick=()=>{ togglePanel('menu'); revCount();
+  try{ const b=JSON.parse(localStorage.getItem('boot')||'null'); if(b) $('#bootInfo').textContent=`Last open: routes on screen after ${b.t} s${b.sw?'':' (offline cache not active)'}`; }catch(e){} };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{ const id=b.dataset.close; if(id==='card') closeCard(); else $('#'+id).classList.add('hidden'); });
 
 
@@ -1009,7 +1021,7 @@ async function netLine(p, box){
 async function focusNetwork(id, opts={}){
   try{ await loadNets(); }catch(e){ toast('Network list needs a connection once.'); return; }
   const n0=NETS.byId[id]; if(!n0) return; await loadLinks().catch(()=>{});
-  const n=groupNet(id);
+  const n=groupNet(id); n.small=!!(n.q&&n.q.length&&n.q.length<=16);  // small networks: load all of it; big ones load what's in view
   FOCUS=n; FOCUS_ALL=false; store.set('focus',id); closeCard(); $('#search').classList.add('hidden');
   $('#fName').textContent=`#${n.id} ${n.n}`+(n.ids.size>1?` + ${n.ids.size-1} joined`:''); $('#fMeta').textContent=`${n.mi.toLocaleString()} mi · ${n.m}${n.s?` · ${n.s} mi seasonal`:''}`;
   $('#fAll').setAttribute('aria-pressed','false'); $('#fAll').classList.remove('on');
@@ -1035,7 +1047,7 @@ function setFocusOpacity(){
 function offlineNet(){
   const n=FOCUS, hit=bb=>bb[0]<=n.b[2] && bb[2]>=n.b[0] && bb[1]<=n.b[3] && bb[3]>=n.b[1];
   const sh=sheets.filter(s=>{ const xs=s.quad.map(q=>q[0]), ys=s.quad.map(q=>q[1]); return hit([Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]); });
-  const tl=RIDX.tiles.filter(t=>n.t.includes(t.f));
+  const tl=(RIDX.q||RIDX.tiles).filter(t=>(n.q||n.t).includes(t.f));
   const data=sh.map(s=>s.pdf).concat(sh.map(s=>`sheets/${s.id}.json`),['data/blm_units.geojson','data/ownership.geojson','data/wilderness.geojson','data/networks.json'],tl.map(t=>t.f)).map(u=>new URL(u,location.href).href);
   const T=(lon,lat,z)=>{ const k=2**z, r=lat*Math.PI/180; return [Math.floor((lon+180)/360*k), Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*k)]; };
   const feats=routes.features.filter(f=>n.ids.has(f.properties.nw)), sets=[TILE[base]].concat(namesOn&&isImg(base)?[TILE.roads,TILE.places]:[]);
@@ -1171,7 +1183,7 @@ function groupNet(id){
   const root=find(id), ids=new Set(); for(const n of NETS.big) if(find(n.id)===root) ids.add(n.id); ids.add(id);
   const base=NETS.byId[id], g=Object.assign({},base,{ids,id});
   if(ids.size>1){ const ms=[...ids].map(i=>NETS.byId[i]).filter(Boolean);
-    g.mi=ms.reduce((t,x)=>t+x.mi,0); g.s=ms.reduce((t,x)=>t+(x.s||0),0); g.t=[...new Set(ms.flatMap(x=>x.t))];
+    g.mi=ms.reduce((t,x)=>t+x.mi,0); g.s=ms.reduce((t,x)=>t+(x.s||0),0); g.t=[...new Set(ms.flatMap(x=>x.t))]; g.q=[...new Set(ms.flatMap(x=>x.q||[]))];
     g.b=[Math.min(...ms.map(x=>x.b[0])),Math.min(...ms.map(x=>x.b[1])),Math.max(...ms.map(x=>x.b[2])),Math.max(...ms.map(x=>x.b[3]))];
     g.m=[...new Set(ms.flatMap(x=>x.m.split(' · ')))].slice(0,3).join(' · '); }
   return g;
