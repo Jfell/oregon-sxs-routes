@@ -80,6 +80,10 @@ Magnifier button in the header. Searches the offline index `data/search.json` (t
   - Legal routes connect where they touch, within 25 m (the source data's digitizing precision). This was raised from 15 m after the first reviews: all 12 reviewed gaps of 15–23 m were real junctions.
   - Two legal routes also connect where they meet the same non-SxS road at the same spot (contact points within 30 m along it). That's crossing at an intersection, ORS 821.200.
   - No distance snapping.
+- Rules learned from reviews, applied in `zones2.py`:
+  - BLM roads through private land join networks (25/25 reviewed jogs approved).
+  - Malheur/Wallowa-Whitman gravel CHECK roads join networks (7/7 approved).
+  - The crossing tolerance on state highways is 45 m (offsets up to 40 m approved, 95 m and up rejected).
 - Near-misses are recorded as links rather than joined. Each link is either a jog along one non-SxS road (highway-legal-only, state highway, paved Malheur/W-W mainline, closed, private, BLM-on-private) or a gap in the mapped roads under 150 m.
 - `build.py` names and summarizes the networks.
 - `tag.py` writes:

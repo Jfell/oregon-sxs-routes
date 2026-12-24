@@ -1,4 +1,4 @@
-const SHELL='shell-v40';
+const SHELL='shell-v41';
 const FILES=['./','index.html','app.css','app.js','manifest.json','icon-192.png','icon-512.png','lib/maplibre-gl.js','lib/maplibre-gl.css','lib/pdf.min.js','lib/pdf.worker.min.js','data/routes_index.json','data/poi.geojson','data/search.json','data/networks.json','data/network_areas.geojson','data/network_links.geojson','data/link_suggest.json','data/overview.geojson','data/wilderness.geojson','data/blm_areas.geojson','data/sheets.json','data/blm_maps.json','data/blm_docs.json','data/blm_units.geojson','data/areas.geojson','data/extra_maps.json','data/rules.json','data/owners.json','lib/fonts/Open Sans Semibold/0-255.pbf','lib/fonts/Open Sans Semibold/256-511.pbf','lib/fonts/Open Sans Semibold/8192-8447.pbf'];
 self.addEventListener('install',e=>{ e.waitUntil((async()=>{ const c=await caches.open(SHELL);
   await Promise.all(FILES.map(async f=>{ const u=new URL(f,self.registration.scope); const r=await fetch(u,{cache:'no-cache'}); if(!r.ok) throw new Error(f);
