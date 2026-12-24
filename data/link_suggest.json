@@ -678,5 +678,85 @@
 "s": "n",
 "t": "Creek or riparian strip between them, no crossing visible.",
 "m": 149
+},
+"gap@-119.2783,43.3277": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 30
+},
+"gap@-120.6920,43.9217": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 37
+},
+"gap@-117.6781,44.5920": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 39
+},
+"gap@-123.6627,42.9681": {
+"s": "y",
+"t": "Canopy hides most of it, but the road corridor lines up \u2013 and every canopy gap under 75 m you've reviewed connected.",
+"m": 40
+},
+"gap@-119.1094,42.4731": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 41
+},
+"gap@-116.8979,45.0885": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 46
+},
+"gap@-117.5874,44.4260": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 47
+},
+"gap@-123.0594,43.0148": {
+"s": "y",
+"t": "Canopy hides most of it, but the road corridor lines up \u2013 and every canopy gap under 75 m you've reviewed connected.",
+"m": 59
+},
+"gap@-118.8696,42.5985": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 62
+},
+"gap@-120.0421,42.1255": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 65
+},
+"gap@-119.1683,42.4727": {
+"s": "l",
+"t": "Both meet an unmapped gravel road about 70 m apart \u2013 your call.",
+"m": 71
+},
+"gap@-123.1298,43.0975": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 89
+},
+"gap@-123.6606,42.8965": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 104
+},
+"gap@-117.4978,43.2323": {
+"s": "n",
+"t": "River between them, no bridge visible.",
+"m": 131
+},
+"gap@-121.1560,42.1914": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 142
+},
+"gap@-122.8399,43.4225": {
+"s": "y",
+"t": "Road visibly continues across the gap in Esri imagery.",
+"m": 142
 }
 }
