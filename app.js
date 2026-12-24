@@ -66,11 +66,10 @@ function lineColor(){
 map.on('load', async ()=>{
   toast('Loading routes…', 0);
   const J=u=>fetch(u).then(x=>x.json());
-  const [ri, a, s, bm, bd, cr, em, ru, ar] = await Promise.all([J('data/routes_index.json'), J('data/blm_areas.geojson'), J('data/sheets.json'), J('data/blm_maps.json'), J('data/blm_docs.json'),
-    J('data/county_roads.geojson'), J('data/extra_maps.json'), J('data/rules.json'), J('data/areas.geojson')]);
+  const [ri, a, s, bm, bd, em, ru, ar] = await Promise.all([J('data/routes_index.json'), J('data/blm_areas.geojson'), J('data/sheets.json'), J('data/blm_maps.json'), J('data/blm_docs.json'),
+    J('data/extra_maps.json'), J('data/rules.json'), J('data/areas.geojson')]);
   sheets = s.concat(bm, em); BLM = bd; RULES = ru; AREAS = ar; indexPolys(ar);
-  for(const f of cr.features){ f.properties.s="CO"; if(!f.properties.d) f.properties.d=`${f.properties.co} County road open to ATVs by county ordinance.`; }
-  RIDX = ri; const r = {type:'FeatureCollection', features: cr.features}; routes = r; TF.__county=cr.features;
+  RIDX = ri; const r = {type:'FeatureCollection', features: []}; routes = r;
   ar.features.forEach(f=>{ if(f.properties.t==='tma') f.properties.on = tmaToday(f.properties)==='active' ? 1 : 0; });
   map.addSource('zones',{type:'geojson',data:{type:'FeatureCollection',features:ar.features.filter(f=>f.properties.t==='tma')}});
   map.addLayer({id:'tma',type:'fill',source:'zones',layout:{visibility:'none'},paint:{'fill-color':'#7b1fa2','fill-opacity':['case',['==',['get','on'],1],0.28,0.04]}});
@@ -140,9 +139,10 @@ async function loadTilesInView(){
   if(!need.length){ evictTiles(false); return; }
   if(!FOCUS && z<DETZ().tiles) return;
   need.forEach(t=>tileState[t.f]='loading'); toast('Loading routes…',0);
-  const got=await Promise.all(need.map(t=>fetch(t.f).then(x=>x.json()).then(d=>{ tileState[t.f]='ok'; return d.features; }).catch(e=>{ delete tileState[t.f]; return []; })));
-  got.forEach((fs,i)=>{ prepFeats(fs); TF[need[i].f]=fs; SEEN[need[i].f]=Date.now(); });
-  evictTiles(true);
+  // tiles in the actual view first; each one shows as soon as it arrives instead of waiting for all
+  const inV=t=>t.b[0]<=b.getEast() && t.b[2]>=b.getWest() && t.b[1]<=b.getNorth() && t.b[3]>=b.getSouth();
+  need.sort((x,y)=>inV(y)-inV(x));
+  await Promise.all(need.map(t=>fetch(t.f).then(x=>x.json()).then(d=>{ tileState[t.f]='ok'; const fs=d.features; prepFeats(fs); TF[t.f]=fs; SEEN[t.f]=Date.now(); evictTiles(true); }).catch(e=>{ delete tileState[t.f]; })));
   toast(FOCUS?`${FOCUS.n} – ${FOCUS.mi.toLocaleString()} mi loaded`:`${routes.features.length.toLocaleString()} routes loaded`);
 }
 window.loadTilesInView=loadTilesInView;

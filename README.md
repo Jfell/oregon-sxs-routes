@@ -117,3 +117,8 @@ Magnifier button in the header. Searches the offline index `data/search.json` (t
 ## Memory
 - Route tiles are kept in memory only near the view, plus the focused network's tiles.
 - When more than 6 tiles are loaded, the least recently seen are dropped (`evictTiles`). This stops iOS from killing the app on long trips around the map, e.g. near-miss review.
+
+## Startup speed
+- The service worker serves app files and data from its cache immediately and refreshes them in the background (stale-while-revalidate). Opening never waits on the network, and updates show on the next open. Before, every file was network-first with a 5 s timeout. In a test on a weak connection (600 ms latency, about 150 KB/s) right after an update, routes appeared after 24.5 s with the old approach and 1.2 s with the new one.
+- County ATV roads are tiled into `data/croads/` by `zones/pack_county.py` and listed in `routes_index.json`, so the app loads only the tiles in view. They used to load as one 3.3 MB file at every start.
+- Route tiles in the actual view load first, and each tile is drawn as soon as it arrives.

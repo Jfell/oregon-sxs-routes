@@ -1,5 +1,5 @@
-const SHELL='shell-v36';
-const FILES=['./','index.html','app.css','app.js','manifest.json','icon-192.png','icon-512.png','lib/maplibre-gl.js','lib/maplibre-gl.css','lib/pdf.min.js','lib/pdf.worker.min.js','data/routes_index.json','data/poi.geojson','data/search.json','data/networks.json','data/network_areas.geojson','data/network_links.geojson','data/link_suggest.json','data/overview.geojson','data/wilderness.geojson','data/blm_areas.geojson','data/sheets.json','data/blm_maps.json','data/blm_docs.json','data/blm_units.geojson','data/areas.geojson','data/county_roads.geojson','data/extra_maps.json','data/rules.json','data/owners.json','lib/fonts/Open Sans Semibold/0-255.pbf','lib/fonts/Open Sans Semibold/256-511.pbf','lib/fonts/Open Sans Semibold/8192-8447.pbf'];
+const SHELL='shell-v37';
+const FILES=['./','index.html','app.css','app.js','manifest.json','icon-192.png','icon-512.png','lib/maplibre-gl.js','lib/maplibre-gl.css','lib/pdf.min.js','lib/pdf.worker.min.js','data/routes_index.json','data/poi.geojson','data/search.json','data/networks.json','data/network_areas.geojson','data/network_links.geojson','data/link_suggest.json','data/overview.geojson','data/wilderness.geojson','data/blm_areas.geojson','data/sheets.json','data/blm_maps.json','data/blm_docs.json','data/blm_units.geojson','data/areas.geojson','data/extra_maps.json','data/rules.json','data/owners.json','lib/fonts/Open Sans Semibold/0-255.pbf','lib/fonts/Open Sans Semibold/256-511.pbf','lib/fonts/Open Sans Semibold/8192-8447.pbf'];
 self.addEventListener('install',e=>{ e.waitUntil(caches.open(SHELL).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())); });
 self.addEventListener('activate',e=>{ e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('shell-')&&k!==SHELL).map(k=>caches.delete(k)))).then(()=>self.clients.claim())); });
 self.addEventListener('fetch',e=>{
@@ -10,16 +10,15 @@ self.addEventListener('fetch',e=>{
   const isShell=url.origin===self.location.origin && !isPdf && !url.pathname.includes('/lib/');
   e.respondWith((async()=>{
     if(isShell){
-      // App code and data: network first so updates show up right away; cached copy when offline or slow.
-      try{
-        const r=await Promise.race([fetch(req,{cache:'no-cache'}), new Promise((_,rej)=>setTimeout(()=>rej('slow'),5000))]);
-        if(r.ok){ const c=await caches.open(SHELL); c.put(req,r.clone()); }
-        return r;
-      }catch(err){
-        const hit=await caches.match(req,{ignoreSearch:true}); if(hit) return hit;
-        if(req.mode==='navigate'){ const s=await caches.match('index.html'); if(s) return s; }
-        return new Response('',{status:504,statusText:'offline'});
-      }
+      // App code and data: answer from the cache right away and refresh it in the background
+      // (stale-while-revalidate), so opening the app never waits on the network. Updates show next open.
+      const c=await caches.open(SHELL);
+      const key=req.mode==='navigate'?'index.html':req;
+      const hit=await c.match(key,{ignoreSearch:true});
+      const net=fetch(req,{cache:'no-cache'}).then(r=>{ if(r.ok) c.put(key,r.clone()); return r; }).catch(()=>null);
+      if(hit){ e.waitUntil(net); return hit; }
+      const r=await net; if(r) return r;
+      return new Response('',{status:504,statusText:'offline'});
     }
     const hit=await caches.match(req,{ignoreSearch:true}); if(hit) return hit;
     try{
