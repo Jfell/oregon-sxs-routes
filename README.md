@@ -128,4 +128,5 @@ Magnifier button in the header. Searches the offline index `data/search.json` (t
   - The index lists them as `routes_index.json` `q`/`m`, and networks list their quarter tiles in `q`.
 - Memory is held to a budget of about 70k features near the view. Before, a view near Sublimity pulled 3–8 MB of route JSON (17–38k features); now it's 0.3–0.5 MB.
 - Focus loads a whole network only when it spans 16 or fewer quarter tiles; bigger networks load what's in view.
-- ☰ shows "Last open: routes on screen after N s", measured on the phone.
+- ☰ shows "Last open: routes on screen after N s (map ready M s)", measured on the phone.
+- The app starts on MapLibre's `style.load`, through `onReady()`, instead of `load`. `load` waits for the first base-map tiles, so a slow USGS or Esri tile server held the routes back. With base-map tiles delayed 20 s, routes now show in 0.5 s instead of 21 s.

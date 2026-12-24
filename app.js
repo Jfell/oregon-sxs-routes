@@ -63,7 +63,13 @@ map.on('moveend', ()=>store.set('view',{c:map.getCenter().toArray(), z:map.getZo
 function lineColor(){
   return ['match',['get', todayOn ? 'st' : 'st0'], 'ride',COLOR.ride,'open',COLOR.open,'closed',COLOR.closed,'nosxs',COLOR.nosxs,'wide',COLOR.wide,'county',COLOR.county,'nomvum',COLOR.nomvum,COLOR.special];
 }
-map.on('load', async ()=>{
+// Start as soon as the style is ready, not on 'load' (which waits for the base-map imagery to arrive;
+// a slow USGS/Esri tile server held the routes back for 20-30 s).
+const _ready=[]; let _isReady=false;
+function onReady(fn){ if(_isReady) setTimeout(fn,0); else _ready.push(fn); }
+map.once('load',()=>{ window.__tLoad=performance.now(); });
+map.once('style.load',()=>{ _isReady=true; window.__tStyle=performance.now(); for(const f of _ready.splice(0)) f(); });
+onReady( async ()=>{
   toast('Loading routes…', 0);
   const J=u=>fetch(u).then(x=>x.json());
   const [ri, a, s, bm, bd, em, ru, ar] = await Promise.all([J('data/routes_index.json'), J('data/blm_areas.geojson'), J('data/sheets.json'), J('data/blm_maps.json'), J('data/blm_docs.json'),
@@ -136,7 +142,7 @@ function evictTiles(changed){
   if(act!==ACT){ ACT=act; changed=true; }
   if(changed){ routes.features=[].concat(...Object.keys(TF).filter(f=>f.startsWith(pre)||!RIDX.q).map(f=>TF[f])); map.getSource('routes').setData(routesData()); }
   if(changed && !window.__booted && routes.features.length){ window.__booted=1; const t=(performance.now()/1000).toFixed(1);
-    try{ localStorage.setItem('boot',JSON.stringify({t,at:Date.now(),sw:!!(navigator.serviceWorker&&navigator.serviceWorker.controller)})); }catch(e){} }
+    try{ localStorage.setItem('boot',JSON.stringify({t,st:((window.__tStyle||0)/1000).toFixed(1),at:Date.now(),sw:!!(navigator.serviceWorker&&navigator.serviceWorker.controller)})); }catch(e){} }
 }
 async function loadTilesInView(){
   if(!RIDX) return; const b=map.getBounds(), z=map.getZoom(), act=activeSet();
@@ -387,12 +393,12 @@ function setBase(b){ base=b; for(const k of BASES) map.setLayoutProperty(k,'visi
   for(const x of document.querySelectorAll('#basepick [data-b]')) x.classList.toggle('on',x.dataset.b===b); }
 $('#btnBase').onclick=()=>togglePanel('basepick');
 for(const x of document.querySelectorAll('#basepick [data-b]')) x.onclick=()=>{ setBase(x.dataset.b); $('#basepick').classList.add('hidden'); };
-map.on('load',()=>setBase(base));
+onReady(()=>setBase(base));
 function setNames(on){ namesOn=on; try{ localStorage.setItem('names',JSON.stringify(on)); }catch(e){} setTimeout(()=>{ lastThr=-1; applySpur(); },0);
   // USGS Topo already prints names; only add the reference overlay on imagery
   vis(['ref-roads','ref-places'], on && isImg(base)); vis(['route-labels'], on); }
 $('#lNames').checked=namesOn; $('#lNames').onchange=e=>setNames(e.target.checked);
-map.on('load',()=>setNames(namesOn));
+onReady(()=>setNames(namesOn));
 /* panels (Layers, ☰ menu): same behaviour – toggle with their button, × closes, tap outside closes */
 const PANELS={layers:'#btnBlm',menu:'#btnMenu',search:'#btnSearch',basepick:'#btnBase'};
 let swallowTap=0;
@@ -420,9 +426,9 @@ $('#lPriv').checked=LAYP; $('#lPriv').onchange=e=>{ LAYP=LAY.priv=e.target.check
 $('#lNet').checked=!!LAY.net; $('#lNet').onchange=e=>{ LAY.net=e.target.checked; store.set('layers',LAY); setNetAreas(); setLinks(); syncChip(); };
 if(LAY.wild===undefined) LAY.wild=true; $('#lWild').checked=LAY.wild; $('#lWild').onchange=e=>{ LAY.wild=e.target.checked; store.set('layers',LAY); setWild(); syncChip(); };
 $('#lStage').checked=LAY.stage; $('#lPoi').checked=!!LAY.poi; $('#lCamp').checked=!!LAY.camp;
-map.on('load',()=>setTimeout(()=>{ for(const [k,id] of [['blm','lBlm'],['tma','lTma'],['own','lOwn']]) if(LAY[k]){ $('#'+id).checked=true; $('#'+id).dispatchEvent(new Event('change')); } },1500));
+onReady(()=>setTimeout(()=>{ for(const [k,id] of [['blm','lBlm'],['tma','lTma'],['own','lOwn']]) if(LAY[k]){ $('#'+id).checked=true; $('#'+id).dispatchEvent(new Event('change')); } },1500));
 $('#btnMenu').onclick=()=>{ togglePanel('menu'); revCount();
-  try{ const b=JSON.parse(localStorage.getItem('boot')||'null'); if(b) $('#bootInfo').textContent=`Last open: routes on screen after ${b.t} s${b.sw?'':' (offline cache not active)'}`; }catch(e){} };
+  try{ const b=JSON.parse(localStorage.getItem('boot')||'null'); if(b) $('#bootInfo').textContent=`Last open: routes on screen after ${b.t} s (map ready ${b.st||'?'} s)${b.sw?'':' – offline cache not active'}`; }catch(e){} };
 document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>{ const id=b.dataset.close; if(id==='card') closeCard(); else $('#'+id).classList.add('hidden'); });
 
 
@@ -858,7 +864,7 @@ $('#iFile').onchange=async e=>{
   else if(got.length){ toast(got.length>1?`Imported ${got.length} tracks`:`Imported “${got[0].name}”`);
     if(got.length===1) zoomTo(got[0]); else { const all={feats:got.flatMap(t=>t.feats)}; zoomTo(all); } }
 };
-map.on('load', async ()=>{
+onReady( async ()=>{
   map.addSource('imports',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
   const IW=['interpolate',['linear'],['zoom'],8,3,12,5,15,7];
   map.addLayer({id:'imports-halo',type:'line',source:'imports',filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#111','line-width':['interpolate',['linear'],['zoom'],8,6,12,9,15,12],'line-opacity':0.9}});
@@ -1071,7 +1077,7 @@ $('#fSave').onclick=async()=>{ const o=offlineNet(), m=$('#fMsg');
   await cacheUrls('mvum-pdfs', o.data, 'Routes & official maps', m);
   await cacheUrls('map-tiles', o.tiles, `Map along the roads (zoom 10–${o.zmax})`, m);
   m.textContent=`Saved for offline: ${FOCUS?FOCUS.n:'network'} – routes, official maps and map tiles to zoom ${o.zmax}.`; };
-map.on('load',()=>{ const id=store.get('focus',0); if(id){ const go=()=>RIDX?focusNetwork(id,{keepView:true}):setTimeout(go,300); go(); } });
+onReady(()=>{ const id=store.get('focus',0); if(id){ const go=()=>RIDX?focusNetwork(id,{keepView:true}):setTimeout(go,300); go(); } });
 window.focusNetwork=focusNetwork;
 
 /* ---------- riding networks: shaded footprints for the zoomed-out map ---------- */
@@ -1115,7 +1121,7 @@ async function showNetCard(id){
   box.appendChild(row); $('#cSrc').textContent='Built from Forest Service MVUM, BLM route designations and county ATV ordinances. Check posted signs and closures.';
   $('#card').classList.remove('hidden');
 }
-map.on('load',()=>setTimeout(()=>{ if($('#lNet').checked){ setNetAreas(); setLinks(); } },1200));
+onReady(()=>setTimeout(()=>{ if($('#lNet').checked){ setNetAreas(); setLinks(); } },1200));
 
 /* ---------- near-links between networks: where two networks almost meet, and what's in the way ---------- */
 const LKIND={nosxs:'highway-legal-only road',hwy:'state highway',paved:'paved FS road, SxS not confirmed',check:'FS passenger-car road, SxS not confirmed',closed:'closed FS road',private:'private road',blmprivate:'BLM road on private land',gap:'no mapped road'};
@@ -1166,7 +1172,7 @@ function loadSug(){ return sugP||(sugP=fetch('data/link_suggest.json').then(r=>r
 const SORD={y:0,c:1,n:2,l:3,u:4};
 const RVR={y:['Roads meet – map is a little off','OK to cross here','That road is open to SxS','Other'],n:['Really not connected','Gated or closed','Private / no access','Other']};
 function saveRev(){ store.set('linkrev',REV); revCount(); }
-function revCount(){ if(!LINKS){ const e=$('#rvCount'); if(e) e.textContent=''; if(map.loaded()) loadLinks().then(()=>revCount()).catch(()=>{}); return; }
+function revCount(){ if(!LINKS){ const e=$('#rvCount'); if(e) e.textContent=''; if(map.isStyleLoaded()) loadLinks().then(()=>revCount()).catch(()=>{}); return; }
   const open=LINKS?LINKS.features.filter(f=>!f.properties.rv):[], n=open.filter(f=>REV[f.properties.id]).length, t=open.length||358; const e=$('#rvCount'); if(e) e.textContent=`${n} of ${t} reviewed`+(n?` · ${Object.values(REV).filter(r=>r.d==='y').length} connect`:''); }
 function paintReviews(){ if(!map.getSource('netlinks')||!LINKS) return; for(const f of LINKS.features){ const r=REV[f.properties.id]; map.setFeatureState({source:'netlinks',id:f.properties.id},{rv:r?r.d:null}); } revCount(); }
 function decide(id,d,reason,note){
