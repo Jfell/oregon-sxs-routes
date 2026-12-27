@@ -1410,7 +1410,7 @@ function planMarkers(){
   PLAN.wps.forEach((w,i)=>{ if(!w.mk){ const el=wpEl(); w.mk=new maplibregl.Marker({element:el,draggable:true}).setLngLat(w.ll).addTo(map);
       el.addEventListener('click',ev=>{ ev.stopPropagation(); PLAN.sel=PLAN.wps.indexOf(w); planRender(); });
       w.mk.on('dragend',()=>{ const ll=w.mk.getLngLat(); planPlace(w,ll).then(()=>planLegs([PLAN.wps.indexOf(w)])); }); }
-    const el=w.mk.getElement(); el.textContent=i===0?'S':i===PLAN.wps.length-1&&i>0?'⚑':String(i); el.classList.toggle('sel',i===PLAN.sel); el.classList.toggle('start',i===0); });
+    const el=w.mk.getElement(); el.style.display=PLAN.on?'':'none'; el.textContent=i===0?'S':i===PLAN.wps.length-1&&i>0?'⚑':String(i); el.classList.toggle('sel',i===PLAN.sel); el.classList.toggle('start',i===0); });
 }
 async function planPlace(w,ll){   // snap an auto waypoint onto the nearest legal route
   w.ll=[ll.lng,ll.lat]; w.nw=null;
@@ -1432,7 +1432,7 @@ async function legFor(a,b){
 }
 function dist(p,q){ const kx=KX((p[1]+q[1])/2); return Math.hypot((q[0]-p[0])*kx,(q[1]-p[1])*KY); }
 async function planLegs(which){   // recompute the legs ending at these waypoints (all if omitted)
-  const seq=++PLAN.seq; PLAN.legs.length=Math.max(0,PLAN.wps.length-1);
+  const seq=++PLAN.seq; PLAN.saved=false; PLAN.legs.length=Math.max(0,PLAN.wps.length-1);
   const ks=which?[...new Set(which.flatMap(k=>[k,k+1]))].filter(k=>k>=1&&k<PLAN.wps.length):PLAN.wps.map((_,k)=>k).slice(1);
   $('#plMeta').textContent='Routing…';
   for(const k of ks){ const r=await legFor(PLAN.wps[k-1],PLAN.wps[k]); if(seq!==PLAN.seq) return; PLAN.legs[k-1]=r; planDraw(); }
@@ -1488,9 +1488,13 @@ function planStart(){
   closeCard(); for(const k in PANELS) $('#'+k).classList.add('hidden');
   PLAN.on=true; document.body.classList.add('planning'); $('#btnPlan').classList.add('on'); planEnsureLayers();
   if(!PLAN.wps.length){ const s=store.get('plan',null); if(s&&s.wps&&s.wps.length){ PLAN.wps=s.wps.map(w=>({ll:w.ll,nw:w.nw,mode:w.mode||'auto'})); planLegs(); } }
-  planRender(); planDraw();
+  planShow(true); planRender(); planDraw();
 }
-function planStop(){ PLAN.on=false; document.body.classList.remove('planning'); $('#btnPlan').classList.remove('on'); }
+function planShow(on){ for(const id of ['plan-halo','plan-line','plan-dash']) if(map.getLayer(id)) map.setLayoutProperty(id,'visibility',on?'visible':'none');
+  for(const w of PLAN.wps) if(w.mk) w.mk.getElement().style.display=on?'':'none'; }
+// closing the planner hides the draft, so saved routes (and their highlight when tapped) aren't covered by it
+function planStop(){ PLAN.on=false; document.body.classList.remove('planning'); $('#btnPlan').classList.remove('on'); planShow(false);
+  if(PLAN.wps.length>1 && !PLAN.saved) toast('Draft route kept – tap the route button to keep editing, or Save it to show it on the map',4000); }
 function planClearAll(){ for(const w of PLAN.wps) w.mk&&w.mk.remove(); PLAN.wps=[]; PLAN.legs=[]; PLAN.sel=-1; PLAN.seq++; planDraw(); planSave(); planRender(); }
 function planRemove(k){ const w=PLAN.wps[k]; w.mk&&w.mk.remove(); PLAN.wps.splice(k,1); PLAN.legs.splice(Math.max(0,k-1),1); PLAN.sel=-1;
   // the leg into the point after the removed one now starts from the one before
