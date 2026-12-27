@@ -41,7 +41,10 @@ function status(p){
 }
 
 /* ---------- map ---------- */
-const view = store.get('view', {c:[-121.55,44.2], z:10});
+const view = (()=>{ const m=location.hash.match(/^#map=([\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)/); if(m){ history.replaceState(null,'',location.pathname+location.search); return {c:[+m[3],+m[2]],z:+m[1]}; } return store.get('view', {c:[-121.55,44.2], z:10}); })();
+// tools for the map's builder (near-miss review): on with ?dev=1, off with ?dev=0, or on automatically once this phone has reviews
+const DEV=(()=>{ const q=new URLSearchParams(location.search); if(q.has('dev')) store.set('dev',q.get('dev')!=='0'); const v=store.get('dev',null); return v===null?Object.keys(store.get('linkrev',{})).length>0:!!v; })();
+document.body.classList.toggle('dev',DEV);
 const map = new maplibregl.Map({
   container:'map', center:view.c, zoom:view.z, maxZoom:18, attributionControl:{compact:true},
   style:{version:8, glyphs:new URL('lib/fonts/',location.href).href+'{fontstack}/{range}.pbf', sources:{
@@ -1163,7 +1166,7 @@ async function showLinkCard(p){
   const mine=REV[p.id], rr=el('div','row');
   const yb=el('button','btn'+(mine&&mine.d==='y'?'':' ghost'),'✓ Connects'), nb=el('button','btn'+(mine&&mine.d==='n'?'':' ghost'),'✗ Doesn\'t connect'), rv=el('button','btn ghost','Review all near-misses');
   yb.onclick=()=>{ decide(p.id,'y'); showLinkCard(p); }; nb.onclick=()=>{ decide(p.id,'n'); showLinkCard(p); }; rv.onclick=()=>startReview(p.id);
-  rr.append(yb,nb,rv); box.appendChild(rr);
+  rr.append(yb,nb,rv); if(DEV) box.appendChild(rr);
   if(mine) box.appendChild(el('div','small',`Your review: ${mine.d==='y'?'connects':'doesn\'t connect'}${mine.r?' – '+mine.r:''}${mine.note?' – “'+mine.note+'”':''}`));
   $('#cSrc').textContent='Networks only join where legal routes touch or cross a road at the same spot.';
   $('#card').classList.remove('hidden');
@@ -1528,6 +1531,19 @@ $('#plGpx').onclick=async()=>{
 // re-route when "Open today" changes (closed seasonal roads are avoided only while it's on)
 $('#btnToday').addEventListener('click',()=>{ if(PLAN.wps.length>1) planLegs(); });
 gidx().catch(()=>{});
+/* ---------- first-open disclaimer and problem reports ---------- */
+function showAck(){ $('#ack').classList.remove('hidden'); }
+$('#ackOk').onclick=()=>{ store.set('ack',1); $('#ack').classList.add('hidden'); };
+if(!store.get('ack',0)) showAck();
+$('#aboutBtn').onclick=()=>{ $('#menu').classList.add('hidden'); showAck(); };
+async function report(what){
+  const c=map.getCenter(), z=map.getZoom().toFixed(1), link=`${location.origin}${location.pathname}#map=${z}/${c.lat.toFixed(5)}/${c.lng.toFixed(5)}`;
+  const text=`SxS Routes problem${what?' – '+what:''}\nAt ${c.lat.toFixed(5)}, ${c.lng.toFixed(5)}\nWhat's wrong: \n\n${link}`;
+  try{ if(navigator.share){ await navigator.share({title:'SxS Routes problem',text}); return; } }catch(e){ if(e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(text); toast('Report copied – paste it into a text or email',3500); }catch(e){ prompt('Copy this report:',text); }
+}
+$('#repBtn').onclick=()=>{ $('#menu').classList.add('hidden'); report(''); };
+$('#cRep').onclick=()=>report(($('#cKind').textContent+': '+$('#cName').textContent).trim());
 window.__plan=PLAN; window.__groute={graphFor,gsnap,groute};
 
 }

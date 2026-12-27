@@ -169,3 +169,10 @@ body.planning #focus,body.planning #review{display:none}
 .wpt{width:26px;height:26px;border-radius:50%;background:#ff1f8f;color:#fff;border:2.5px solid #fff;box-shadow:0 1px 5px #0008;display:grid;place-items:center;font:700 12px system-ui,sans-serif;cursor:grab}
 .wpt.start{background:#18b84a}.wpt.sel{outline:3px solid #ffe600}
 #btnPlan.on{background:#ff1f8f}#btnPlan.on svg{fill:#fff;stroke:#fff}
+
+.devonly{display:none}body.dev .devonly{display:block}
+.linkbtn{background:none;border:0;color:var(--mute);text-decoration:underline;font-size:13px;padding:10px 0 2px}
+#ack{position:fixed;inset:0;z-index:50;background:#000a;display:grid;place-items:center;padding:16px}
+#ack.hidden{display:none}
+#ack .ackbox{background:#fff;color:var(--ink);border-radius:16px;max-width:460px;max-height:85vh;overflow:auto;padding:18px 18px 16px;box-shadow:0 6px 30px #0008}
+#ack h2{margin:0 0 8px;font-size:20px}#ack p{font-size:15px;line-height:1.4;margin:0 0 10px}#ack .btn{width:100%;justify-content:center;margin-top:4px}

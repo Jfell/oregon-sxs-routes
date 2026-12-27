@@ -117,7 +117,19 @@
   <p id="cDesc"></p>
   <div id="cSheets" class="actions"></div>
   <div class="src" id="cSrc"></div>
+  <button class="linkbtn" id="cRep">Something wrong here? Report it</button>
 </section>
+
+<div id="ack" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ackT">
+  <div class="ackbox">
+    <h2 id="ackT">Before you ride</h2>
+    <p>This is an unofficial map built from public Forest Service, BLM and county data. It isn't from or approved by any agency.</p>
+    <p>The data can be wrong, incomplete or out of date. Roads close, gates go up, and seasonal dates change. <b>Posted signs, gates and the official MVUM always win.</b> If the map and the ground disagree, go by the ground.</p>
+    <p>"Legal" here means what the official data shows, not a promise. Gray-area roads (private land, roads with no MVUM, crossings) are marked – a marking is not permission to ride there.</p>
+    <p>Ride within your skills, carry what you need, and tell someone where you're going. You use this map at your own risk.</p>
+    <button class="btn" id="ackOk">I understand</button>
+  </div>
+</div>
 
 <section id="viewer" class="hidden">
   <div class="vbar">
@@ -147,10 +159,13 @@
   <h3>Offline storage</h3>
   <p class="small" id="stInfo">Map tiles you've viewed or saved are kept on this phone.</p>
   <div class="row"><button class="btn ghost" id="stShow">Show</button><button class="btn ghost" id="stClear">Clear map tiles</button></div>
+  <div class="row"><button class="btn ghost" id="aboutBtn">About &amp; disclaimer</button><button class="btn ghost" id="repBtn">Report a problem</button></div>
+  <div class="devonly">
   <h3>Near-miss review</h3>
   <p class="small">Places where two riding networks almost meet. Mark each one as connecting or not – the ones you approve join the networks on this phone, and sending them back lets the map learn from them. <b id="rvCount"></b></p>
   <label class="small">Order <select id="rvOrder"><option value="picks">Claude's picks first (imagery-checked)</option><option value="dist">Shortest gap first</option></select></label>
   <div class="row"><button class="btn" id="rvStart">Start review</button><button class="btn ghost" id="rvSend">Send my reviews</button><button class="btn ghost" id="rvClear">Clear</button></div>
+  </div>
   <h3>Legend</h3>
   <p class="small"><b>Map dots</b> (Layers): <span style="color:#e8590c">● A riding area</span> · <span style="color:#f08c00">● S staging</span> · <span style="color:#1c7ed6">● W waterfall</span> · <span style="color:#2b8a3e">● N natural feature</span> · <span style="color:#7048e8">● H historic</span> · <span style="color:#c92a2a">● L lookout</span> · <span style="color:#0b7285">● V viewpoint</span> · <span style="color:#5c940d">● C campground</span></p>
   <ul class="legend">
