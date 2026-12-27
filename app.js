@@ -181,6 +181,7 @@ map.on('click', e=>{
   if(!hits.length && map.getLayer('marks')){ const mh=map.queryRenderedFeatures(b,{layers:['marks']}); if(mh.length){ const m=MARKS.find(x=>x.id===mh[0].properties.id); if(m){ showCard({id:-1,properties:m.props,geometry:m.geom}, e.lngLat); return; } } }
   if(!hits.length && map.getLayer('routes-private') && map.getLayoutProperty('routes-private','visibility')!=='none') hits = map.queryRenderedFeatures(b,{layers:['routes-private']});
   if(!hits.length && map.getLayer('routes-fsclosed') && map.getLayoutProperty('routes-fsclosed','visibility')!=='none') hits = map.queryRenderedFeatures(b,{layers:['routes-fsclosed']});
+  if(hits.length && hits[0].properties.g){ toast(`${hits[0].properties.n||'Road'} – zooming in for details…`,2000); map.easeTo({center:e.lngLat,zoom:DETZ().mjOnly+0.6}); return; }
   if(hits.length){ showCard(hits[0], e.lngLat); return; }
   if(!$('#card').classList.contains('hidden')){ closeCard(); return; }
   showAreaCard(e.lngLat);
@@ -1020,7 +1021,23 @@ window.parseCoord=parseCoord;
 /* ---------- riding networks: focus on one connected legal network ---------- */
 let NETS=null, NETP=null, FOCUS=null, FOCUS_ALL=false;
 function loadNets(){ return NETP||(NETP=fetch('data/networks.json').then(r=>r.json()).then(d=>{ NETS=d; NETS.byId={}; for(const n of d.big) NETS.byId[n.id]=n; return d; }).catch(e=>{ NETP=null; throw e; })); }
-function routesData(){ return FOCUS && !FOCUS_ALL ? {type:'FeatureCollection',features:routes.features.filter(f=>FOCUS.ids.has(f.properties.nw))} : routes; }
+// Focused on a big network and zoomed out: draw every road of it (spurs too) from its route-planner graph,
+// which holds the whole network at full detail in one small file, instead of the major-roads-only tiles.
+function routesData(){
+  if(!FOCUS) return routes;
+  const useG=FOCUS.gf && !FOCUS.small && activeSet()==='m', mine=f=>FOCUS.ids.has(f.properties.nw);
+  const own=useG?FOCUS.gf:routes.features.filter(mine);
+  return {type:'FeatureCollection',features:FOCUS_ALL?(useG?own.concat(routes.features.filter(f=>!mine(f))):routes.features):own};
+}
+async function focusGraphFeats(n){
+  const fs=[];
+  for(const r of n.ids){ let G; try{ G=await graphFor(r); }catch(e){ return null; }
+    for(let e=0;e<G.nE;e++){ const a=G.attrs[G.A[e]]; if(a.kind>=2) continue;   // crossings / approved links aren't roads to draw
+      const cs=[]; for(let j=G.OFF[e];j<G.OFF[e+1];j++) cs.push([G.CO[2*j],G.CO[2*j+1]]);
+      const c=a.kind===1?'special':a.c, st=c==='seasonal'?(a.closedToday?'closed':'open'):c;
+      fs.push({type:'Feature',id:nextId++,properties:{n:a.n,l:a.n,c,st,st0:c==='seasonal'?'open':c,nw:r,g:1,mj:1,sp:0},geometry:{type:'LineString',coordinates:cs}}); } }
+  return fs;
+}
 async function netLine(p, box){
   if(!p.nw) return;
   const d=el('div','netline'); box.prepend(d);
@@ -1035,6 +1052,7 @@ async function focusNetwork(id, opts={}){
   try{ await loadNets(); }catch(e){ toast('Network list needs a connection once.'); return; }
   const n0=NETS.byId[id]; if(!n0) return; await loadLinks().catch(()=>{});
   const n=groupNet(id); n.small=!!(n.q&&n.q.length&&n.q.length<=16);  // small networks: load all of it; big ones load what's in view
+  if(!n.small) focusGraphFeats(n).then(fs=>{ if(FOCUS===n && fs){ n.gf=fs; map.getSource('routes').setData(routesData()); } });
   FOCUS=n; FOCUS_ALL=false; store.set('focus',id); closeCard(); $('#search').classList.add('hidden');
   $('#fName').textContent=`#${n.id} ${n.n}`+(n.ids.size>1?` + ${n.ids.size-1} joined`:''); $('#fMeta').textContent=`${n.mi.toLocaleString()} mi · ${n.m}${n.s?` · ${n.s} mi seasonal`:''}`;
   $('#fAll').setAttribute('aria-pressed','false'); $('#fAll').classList.remove('on');
