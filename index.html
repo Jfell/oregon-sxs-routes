@@ -49,7 +49,25 @@
   <div id="fMsg" class="small"></div>
 </div>
 
+<div id="plan" role="region" aria-label="Route planner">
+  <div class="plh"><b>Route</b><small id="plMeta"></small><button id="plX" class="chip" aria-label="Close route planner">×</button></div>
+  <div class="fb">
+    <span class="seg"><button id="plAuto" class="chip" title="Each new point is reached along legal routes">Auto</button><button id="plMan" class="chip" title="Each new point is joined with a straight line">Manual</button></span>
+    <button id="plUndo" class="chip">Undo</button>
+    <button id="plDel" class="chip" hidden></button>
+    <button id="plMe" class="chip" title="Start from my location">From me</button>
+    <button id="plLoop" class="chip" title="Add a leg back to the start">Back to start</button>
+    <button id="plFit" class="chip">Fit</button>
+    <button id="plSave" class="chip">Save</button>
+    <button id="plGpx" class="chip">GPX</button>
+    <select id="plSpeed" class="chip" aria-label="Average speed"><option value="8">8 mph</option><option value="10">10 mph</option><option value="15">15 mph</option><option value="20">20 mph</option><option value="25">25 mph</option></select>
+    <button id="plClear" class="chip">Clear</button>
+  </div>
+  <div id="plWarn" class="small"></div>
+</div>
+
 <div id="fabs">
+  <button id="btnPlan" class="fab" title="Plan a route"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="6" r="2.4"/><path d="M8 17.5c6 0 2-6 6-8.5 1.3-.8 2-1.5 2.4-2" fill="none" stroke-width="2" stroke-dasharray="2.5 2"/></svg></button>
   <button id="btnTrack" class="fab" title="Record track (screen must stay on)"><span class="rec"></span></button>
   <button id="btnLocate" class="fab" title="Show my location"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4" fill="none" stroke-width="2"/></svg></button>
 </div>

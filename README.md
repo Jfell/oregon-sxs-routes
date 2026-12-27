@@ -143,3 +143,14 @@ Magnifier button in the header. Searches the offline index `data/search.json` (t
 - Every lookup opens one named cache and matches the exact URL. The old code used global `caches.match(..., {ignoreSearch:true})`, which scans every entry in every cache. In WebKit that made each request crawl once tens of thousands of tiles had been cached: a 10 s black screen plus 20 s white screen before the app's own code even ran. With 30,000 cached tiles in Chrome, open time went from 1.8–2.6 s to 0.6–0.9 s.
 - pdf.js loads only when an official map is first opened.
 - ☰ › Offline storage shows the cache counts and can clear the map tiles.
+
+## Route planner
+Pink route button (bottom right). **Auto** points are reached along legal routes; **Manual** points are joined
+with straight lines (purple dashes). Mix them freely; drag points to adjust, tap one to remove it.
+Red dashes = no legal connection (the points are in different riding networks). Routing stays inside one
+network and uses the same joins as the network map: BLM-on-private / CHECK roads (cost ×1.6, listed as
+"verify"), highway crossings, and links approved in review (×1.3). With "Open today" on, seasonal roads
+closed today are avoided when there's another way. Save adds the route to Imported tracks; GPX shares a
+file (imports into onX). Data: `data/graph/g/<network>.json` (networks ≥ 3 mi; smaller ones share
+`s<rank/1000>.json`), built by `zones/graph.py` from `zones2.py`'s `feats.pkl`, `comps.json` and `conn.pkl`.
+Saving a network or a view offline also saves its graph.

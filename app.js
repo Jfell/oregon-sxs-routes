@@ -166,6 +166,7 @@ window.loadTilesInView=loadTilesInView;
 
 map.on('click', e=>{
   if(Date.now()-swallowTap<700) return;  // that tap only closed a panel
+  if(PLAN.on){ planTap(e.lngLat); return; }
   const p=e.point, b=[[p.x-14,p.y-14],[p.x+14,p.y+14]];
   const ph = map.getLayer('poi') ? map.queryRenderedFeatures(b,{layers:['poi']}) : [];
   if(ph.length){ showPoi(ph[0]); return; }
@@ -645,7 +646,8 @@ function offlineSet(all){
   const hit=bb=>bb[0]<=E && bb[2]>=W && bb[1]<=N && bb[3]>=S;
   const sh=all?sheets:sheets.filter(s=>{ const xs=s.quad.map(q=>q[0]), ys=s.quad.map(q=>q[1]); return hit([Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]); });
   const tl=RIDX?(all?RIDX.tiles:RIDX.tiles.filter(t=>hit(t.b))):[];
-  const urls=sh.map(s=>s.pdf).concat(sh.map(s=>`sheets/${s.id}.json`), ['data/blm_units.geojson','data/ownership.geojson','data/wilderness.geojson'], tl.map(t=>t.f)).map(u=>new URL(u,location.href).href);
+  const nws=[...new Set(routes?routes.features.filter(f=>f.properties.nw&&f.geometry.coordinates.some(c=>c[0]>=W&&c[0]<=E&&c[1]>=S&&c[1]<=N)).map(f=>+f.properties.nw):[])];
+  const urls=sh.map(s=>s.pdf).concat(sh.map(s=>`sheets/${s.id}.json`), ['data/blm_units.geojson','data/ownership.geojson','data/wilderness.geojson','data/graph/index.json'], tl.map(t=>t.f), all?[...Array(GIDXC.big).keys()].map(i=>`data/graph/g/${i+1}.json`).concat((GIDXC.small||[]).map(b=>`data/graph/g/s${b}.json`)):[...new Set(nws.map(r=>graphUrl(r,GIDXC)))]).map(u=>new URL(u,location.href).href);
   return {urls, mb: sh.reduce((t,x)=>t+x.mb,0)+tl.reduce((t,x)=>t+x.mb/5,0)+3};
 }
 $('#oPdfs').onclick=()=>cacheUrls('mvum-pdfs', offlineSet(false).urls, 'Official maps & routes (this view)');
@@ -1056,7 +1058,7 @@ function offlineNet(){
   const n=FOCUS, hit=bb=>bb[0]<=n.b[2] && bb[2]>=n.b[0] && bb[1]<=n.b[3] && bb[3]>=n.b[1];
   const sh=sheets.filter(s=>{ const xs=s.quad.map(q=>q[0]), ys=s.quad.map(q=>q[1]); return hit([Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]); });
   const tl=(RIDX.q||RIDX.tiles).filter(t=>(n.q||n.t).includes(t.f));
-  const data=sh.map(s=>s.pdf).concat(sh.map(s=>`sheets/${s.id}.json`),['data/blm_units.geojson','data/ownership.geojson','data/wilderness.geojson','data/networks.json'],tl.map(t=>t.f)).map(u=>new URL(u,location.href).href);
+  const data=sh.map(s=>s.pdf).concat(sh.map(s=>`sheets/${s.id}.json`),['data/blm_units.geojson','data/ownership.geojson','data/wilderness.geojson','data/networks.json','data/graph/index.json'],tl.map(t=>t.f),[...n.ids].map(r=>graphUrl(r,GIDXC))).map(u=>new URL(u,location.href).href);
   const T=(lon,lat,z)=>{ const k=2**z, r=lat*Math.PI/180; return [Math.floor((lon+180)/360*k), Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*k)]; };
   const feats=routes.features.filter(f=>n.ids.has(f.properties.nw)), sets=[TILE[base]].concat(namesOn&&isImg(base)?[TILE.roads,TILE.places]:[]);
   let tiles=new Set(), zmax=10;
@@ -1287,4 +1289,245 @@ async function storageInfo(){
 $('#stShow').onclick=storageInfo;
 $('#stClear').onclick=async()=>{ if(!confirm('Delete all cached map tiles (saved and recently viewed)? Routes and official maps stay. You can save areas offline again.')) return;
   await caches.delete('map-tiles'); await caches.delete('tiles-recent'); storageInfo(); toast('Map tile cache cleared'); };
+/* ---------- route planner ----------
+   Auto legs follow legal routes inside one riding network (data/graph/g/<network>.json, built by
+   zones/graph.py from the same joins as the network map). Manual legs are straight lines.
+   Waypoints can be dragged; the plan survives a reload and saves as a track or a GPX file. */
+const GLEGAL=new Set(['ride','seasonal','wide','nomvum','county']);
+const GKIND={1:'verify',2:'crossing',3:'approved link'};
+let GIDXP=null, GIDXC={big:0}; const GRAPHS=new Map();
+function gidx(){ return GIDXP||(GIDXP=fetch('data/graph/index.json').then(r=>r.json()).then(d=>(GIDXC=d)).catch(e=>{ GIDXP=null; throw e; })); }
+function graphUrl(r,ix){ return r<=ix.big?`data/graph/g/${r}.json`:`data/graph/g/s${Math.floor(r/1000)}.json`; }
+async function graphFor(r){
+  if(GRAPHS.has(r)){ const g=GRAPHS.get(r); GRAPHS.delete(r); GRAPHS.set(r,g); return g; }
+  const ix=await gidx(); const p=fetch(graphUrl(r,ix)).then(x=>{ if(!x.ok) throw new Error('graph '+x.status); return x.json(); }).then(d=>buildGraph(d[String(r)]));
+  GRAPHS.set(r,p); p.catch(()=>GRAPHS.delete(r));
+  while(GRAPHS.size>3) GRAPHS.delete(GRAPHS.keys().next().value);   // the biggest networks are a few MB each
+  return p;
+}
+function buildGraph(g){
+  const nN=g.n.length/2, X=new Float64Array(nN), Y=new Float64Array(nN);
+  for(let i=0;i<nN;i++){ X[i]=g.n[2*i]/1e5; Y[i]=g.n[2*i+1]/1e5; }
+  const nE=g.e.length, U=new Int32Array(nE), V=new Int32Array(nE), A=new Int32Array(nE), M=new Float64Array(nE), OFF=new Int32Array(nE+1);
+  let tot=0; for(const e of g.e) tot+=2+(e[4]?e[4].length/2:0);
+  const CO=new Float64Array(tot*2); let k=0;
+  g.e.forEach((e,i)=>{ U[i]=e[0]; V[i]=e[1]; A[i]=e[2]; M[i]=Math.max(e[3],0.5); OFF[i]=k/2;
+    let x=g.n[2*e[0]], y=g.n[2*e[0]+1]; CO[k++]=x/1e5; CO[k++]=y/1e5;
+    const d=e[4]||[]; for(let j=0;j<d.length;j+=2){ x+=d[j]; y+=d[j+1]; CO[k++]=x/1e5; CO[k++]=y/1e5; }
+    CO[k++]=X[e[1]]; CO[k++]=Y[e[1]]; });
+  OFF[nE]=k/2;
+  // adjacency (CSR)
+  const deg=new Int32Array(nN+1); for(let i=0;i<nE;i++){ deg[U[i]+1]++; deg[V[i]+1]++; }
+  for(let i=0;i<nN;i++) deg[i+1]+=deg[i];
+  const ADJ=new Int32Array(nE*2), fill=deg.slice(0,nN);
+  for(let i=0;i<nE;i++){ ADJ[fill[U[i]]++]=i; ADJ[fill[V[i]]++]=i; }
+  // grid of edge segments for snapping (0.005° cells, about 400 x 550 m)
+  const CELL=0.005, GRID=new Map();
+  for(let i=0;i<nE;i++) for(let j=OFF[i];j<OFF[i+1]-1;j++){
+    const x0=Math.floor(Math.min(CO[2*j],CO[2*j+2])/CELL), x1=Math.floor(Math.max(CO[2*j],CO[2*j+2])/CELL);
+    const y0=Math.floor(Math.min(CO[2*j+1],CO[2*j+3])/CELL), y1=Math.floor(Math.max(CO[2*j+1],CO[2*j+3])/CELL);
+    for(let cx=x0;cx<=x1;cx++) for(let cy=y0;cy<=y1;cy++){ const key=cx*100000+cy; let a=GRID.get(key); if(!a) GRID.set(key,a=[]); if(a[a.length-1]!==i) a.push(i); } }
+  const attrs=g.a.map(a=>{ const [n,c,open,closed,kind]=a; const st=c==='seasonal'?status({c,open,closed}):c;
+    return {n,c,kind,closedToday:st==='closed',f:kind===1?1.6:kind===3?1.3:c==='nomvum'||c==='wide'?1.15:1}; });
+  return {nN,nE,X,Y,U,V,A,M,OFF,CO,deg,ADJ,GRID,CELL,attrs};
+}
+const KX=lat=>111320*Math.cos(lat*Math.PI/180), KY=110540;
+// nearest point of the graph to lon/lat within maxm: {e, s (distance along edge from U, metres), pt, d}
+function gsnap(G,lon,lat,maxm=400){
+  const kx=KX(lat), r=Math.ceil(maxm/(G.CELL*KY))+1, cx=Math.floor(lon/G.CELL), cy=Math.floor(lat/G.CELL);
+  let best=null, seen=new Set();
+  for(let dx=-r;dx<=r;dx++) for(let dy=-r;dy<=r;dy++){ const a=G.GRID.get((cx+dx)*100000+cy+dy); if(!a) continue;
+    for(const e of a){ if(seen.has(e)) continue; seen.add(e);
+      let along=0; const o0=G.OFF[e], o1=G.OFF[e+1];
+      const lens=[]; let ls=0; for(let j=o0;j<o1-1;j++){ const l=Math.hypot((G.CO[2*j+2]-G.CO[2*j])*kx,(G.CO[2*j+3]-G.CO[2*j+1])*KY); lens.push(l); ls+=l; }
+      for(let j=o0;j<o1-1;j++){ const ax=G.CO[2*j],ay=G.CO[2*j+1],bx=G.CO[2*j+2],by=G.CO[2*j+3];
+        const vx=(bx-ax)*kx, vy=(by-ay)*KY, wx=(lon-ax)*kx, wy=(lat-ay)*KY, L2=vx*vx+vy*vy;
+        const t=L2?Math.max(0,Math.min(1,(vx*wx+vy*wy)/L2)):0, d=Math.hypot(wx-vx*t,wy-vy*t), l=lens[j-o0];
+        if(d<=maxm && (!best||d<best.d)) best={e,d,pt:[ax+(bx-ax)*t,ay+(by-ay)*t],s:ls?(along+l*t)/ls*G.M[e]:0};
+        along+=l; } } }
+  return best;
+}
+// part of edge e between distances s0 and s1 (metres from U; s1 < s0 walks it backwards)
+function gsub(G,e,s0,s1){
+  const o0=G.OFF[e], o1=G.OFF[e+1], kx=KX(G.CO[2*o0+1]), cum=[0];
+  for(let j=o0;j<o1-1;j++) cum.push(cum[cum.length-1]+Math.hypot((G.CO[2*j+2]-G.CO[2*j])*kx,(G.CO[2*j+3]-G.CO[2*j+1])*KY));
+  const Ls=cum[cum.length-1]||1, sc=Ls/G.M[e];
+  const at=s=>{ s=Math.max(0,Math.min(Ls,s*sc)); let j=1; while(j<cum.length-1 && cum[j]<s) j++; const t=(s-cum[j-1])/((cum[j]-cum[j-1])||1), a=o0+j-1;
+    return [G.CO[2*a]+(G.CO[2*a+2]-G.CO[2*a])*t, G.CO[2*a+1]+(G.CO[2*a+3]-G.CO[2*a+1])*t]; };
+  const lo=Math.min(s0,s1)*sc, hi=Math.max(s0,s1)*sc, out=[at(Math.min(s0,s1))];
+  for(let j=1;j<cum.length-1;j++) if(cum[j]>lo && cum[j]<hi) out.push([G.CO[2*(o0+j)],G.CO[2*(o0+j)+1]]);
+  out.push(at(Math.max(s0,s1)));
+  return s1<s0?out.reverse():out;
+}
+function gedge(G,e,fwd){ const o=[]; for(let j=G.OFF[e];j<G.OFF[e+1];j++) o.push([G.CO[2*j],G.CO[2*j+1]]); return fwd?o:o.reverse(); }
+// A* between two snapped points; edges closed today are skipped unless allowClosed
+function groute(G,a,b,allowClosed){
+  const N=G.nN, S=N, T=N+1, g=new Float64Array(N+2).fill(Infinity), pe=new Int32Array(N+2).fill(-1), pn=new Int32Array(N+2).fill(-1), done=new Uint8Array(N+2);
+  const bx=b.pt[0], by=b.pt[1], kx=KX(by), h=i=>i===T?0:Math.hypot((G.X[i]-bx)*kx,(G.Y[i]-by)*KY);
+  const heap=[]; const push=(i,f)=>{ heap.push([f,i]); let c=heap.length-1; while(c>0){ const p=(c-1)>>1; if(heap[p][0]<=heap[c][0]) break; [heap[p],heap[c]]=[heap[c],heap[p]]; c=p; } };
+  const pop=()=>{ const top=heap[0], last=heap.pop(); if(heap.length){ heap[0]=last; let c=0; for(;;){ const l=2*c+1, r=l+1; let m=c; if(l<heap.length&&heap[l][0]<heap[m][0]) m=l; if(r<heap.length&&heap[r][0]<heap[m][0]) m=r; if(m===c) break; [heap[m],heap[c]]=[heap[c],heap[m]]; c=m; } } return top; };
+  const blocked=e=>!allowClosed && G.attrs[G.A[e]].closedToday;
+  const fa=G.attrs[G.A[a.e]].f, fb=G.attrs[G.A[b.e]].f;
+  const relax=(i,c,from,edge)=>{ if(c<g[i]){ g[i]=c; pn[i]=from; pe[i]=edge; push(i,c+h(i)); } };
+  relax(G.U[a.e],fa*a.s,S,a.e); relax(G.V[a.e],fa*(G.M[a.e]-a.s),S,a.e);
+  if(a.e===b.e) relax(T,fa*Math.abs(a.s-b.s),S,-2);
+  const tU=G.U[b.e], tV=G.V[b.e];
+  while(heap.length){
+    const [,x]=pop(); if(done[x]) continue; done[x]=1; if(x===T) break;
+    if(x===tU) relax(T,g[x]+fb*b.s,x,b.e); if(x===tV) relax(T,g[x]+fb*(G.M[b.e]-b.s),x,b.e);
+    for(let k=G.deg[x];k<G.deg[x+1];k++){ const e=G.ADJ[k]; if(blocked(e)) continue; const y=G.U[e]===x?G.V[e]:G.U[e]; if(done[y]) continue;
+      relax(y,g[x]+G.attrs[G.A[e]].f*G.M[e],x,e); } }
+  if(!isFinite(g[T])) return null;
+  // walk back: T <- ... <- S
+  const steps=[]; let x=T; while(x!==S){ steps.push([pn[x],x,pe[x]]); x=pn[x]; } steps.reverse();
+  const coords=[], parts=[]; const add=(cs,e,m)=>{ for(const c of cs){ const l=coords[coords.length-1]; if(!l||l[0]!==c[0]||l[1]!==c[1]) coords.push(c); } const at=G.attrs[G.A[e]]; const lp=parts[parts.length-1]; if(lp&&lp.at===at) lp.m+=m; else parts.push({at,m}); };
+  for(const [from,to,e] of steps){
+    if(e===-2){ add(gsub(G,a.e,a.s,b.s),a.e,Math.abs(a.s-b.s)); continue; }
+    if(from===S){ const toU=to===G.U[e]; add(gsub(G,e,a.s,toU?0:G.M[e]),e,toU?a.s:G.M[e]-a.s); continue; }
+    if(to===T){ const fromU=from===G.U[e]; add(gsub(G,e,fromU?0:G.M[e],b.s),e,fromU?b.s:G.M[e]-b.s); continue; }
+    add(gedge(G,e,G.U[e]===from),e,G.M[e]);
+  }
+  return {coords,parts,m:parts.reduce((s,p)=>s+p.m,0)};
+}
+// the riding network under a tap: nearest legal route among those drawn / loaded
+function netAt(ll,px=30){
+  const p=map.project(ll), q=map.queryRenderedFeatures([[p.x-px,p.y-px],[p.x+px,p.y+px]],{layers:['routes']}).filter(f=>GLEGAL.has(f.properties.c)&&f.properties.nw);
+  const kx=KX(ll.lat); let best=null;
+  const scan=fs=>{ for(const f of fs){ const cs=f.geometry.type==='LineString'?f.geometry.coordinates:[].concat(...f.geometry.coordinates);
+    for(let i=0;i<cs.length-1;i++){ const ax=cs[i][0],ay=cs[i][1],vx=(cs[i+1][0]-ax)*kx,vy=(cs[i+1][1]-ay)*KY,wx=(ll.lng-ax)*kx,wy=(ll.lat-ay)*KY,L2=vx*vx+vy*vy,t=L2?Math.max(0,Math.min(1,(vx*wx+vy*wy)/L2)):0,d=Math.hypot(wx-vx*t,wy-vy*t);
+      if(!best||d<best.d) best={d,nw:+f.properties.nw}; } } };
+  scan(q);
+  if(!best && routes){ const pad=0.006; scan(routes.features.filter(f=>GLEGAL.has(f.properties.c)&&f.properties.nw&&f.geometry.coordinates.some(c=>Math.abs(c[0]-ll.lng)<pad&&Math.abs(c[1]-ll.lat)<pad))); }
+  return best && best.d<500 ? best.nw : null;
+}
+const PLAN={on:false, mode:store0('planMode','auto'), wps:[], legs:[], speed:store0('planSpeed',15), sel:-1, seq:0};
+function planSave(){ store.set('plan',{wps:PLAN.wps.map(w=>({ll:w.ll,nw:w.nw,mode:w.mode}))}); }
+function wpEl(i){ const d=document.createElement('div'); d.className='wpt'; return d; }
+function planMarkers(){
+  PLAN.wps.forEach((w,i)=>{ if(!w.mk){ const el=wpEl(); w.mk=new maplibregl.Marker({element:el,draggable:true}).setLngLat(w.ll).addTo(map);
+      el.addEventListener('click',ev=>{ ev.stopPropagation(); PLAN.sel=PLAN.wps.indexOf(w); planRender(); });
+      w.mk.on('dragend',()=>{ const ll=w.mk.getLngLat(); planPlace(w,ll).then(()=>planLegs([PLAN.wps.indexOf(w)])); }); }
+    const el=w.mk.getElement(); el.textContent=i===0?'S':i===PLAN.wps.length-1&&i>0?'⚑':String(i); el.classList.toggle('sel',i===PLAN.sel); el.classList.toggle('start',i===0); });
+}
+async function planPlace(w,ll){   // snap an auto waypoint onto the nearest legal route
+  w.ll=[ll.lng,ll.lat]; w.nw=null;
+  if(w.mode==='auto'){ const nw=netAt(ll);
+    if(nw){ try{ const G=await graphFor(nw), s=gsnap(G,ll.lng,ll.lat,400); if(s){ w.nw=nw; w.ll=s.pt; } }catch(e){ toast('Route data unavailable offline for this area – save it offline first',4000); } } }
+  if(w.mk) w.mk.setLngLat(w.ll);
+}
+async function legFor(a,b){
+  const straight=k=>({coords:[a.ll,b.ll],parts:[],m:dist(a.ll,b.ll),k});
+  if(b.mode!=='auto') return straight('manual');
+  for(const nw of [...new Set([b.nw,a.nw].filter(Boolean))]){
+    let G; try{ G=await graphFor(nw); }catch(e){ continue; }
+    const sa=gsnap(G,a.ll[0],a.ll[1],400), sb=gsnap(G,b.ll[0],b.ll[1],400); if(!sa||!sb) continue;
+    let r=groute(G,sa,sb,!todayOn), closed=false;
+    if(!r && todayOn){ r=groute(G,sa,sb,true); closed=!!r; }
+    if(r){ r.k='auto'; r.closed=closed; return r; }
+  }
+  return straight('nolegal');
+}
+function dist(p,q){ const kx=KX((p[1]+q[1])/2); return Math.hypot((q[0]-p[0])*kx,(q[1]-p[1])*KY); }
+async function planLegs(which){   // recompute the legs ending at these waypoints (all if omitted)
+  const seq=++PLAN.seq; PLAN.legs.length=Math.max(0,PLAN.wps.length-1);
+  const ks=which?[...new Set(which.flatMap(k=>[k,k+1]))].filter(k=>k>=1&&k<PLAN.wps.length):PLAN.wps.map((_,k)=>k).slice(1);
+  $('#plMeta').textContent='Routing…';
+  for(const k of ks){ const r=await legFor(PLAN.wps[k-1],PLAN.wps[k]); if(seq!==PLAN.seq) return; PLAN.legs[k-1]=r; planDraw(); }
+  planSave(); planRender();
+}
+function planDraw(){
+  const fs=[]; PLAN.legs.forEach((l,i)=>{ if(l) fs.push({type:'Feature',properties:{k:l.k,i},geometry:{type:'LineString',coordinates:l.coords}}); });
+  const s=map.getSource('plan'); if(s) s.setData({type:'FeatureCollection',features:fs});
+}
+function planEnsureLayers(){
+  if(map.getSource('plan')) return;
+  map.addSource('plan',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'plan-halo',type:'line',source:'plan',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#fff','line-width':['interpolate',['linear'],['zoom'],8,5,14,10]}});
+  map.addLayer({id:'plan-line',type:'line',source:'plan',filter:['==',['get','k'],'auto'],layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#ff1f8f','line-width':['interpolate',['linear'],['zoom'],8,3,14,6]}});
+  map.addLayer({id:'plan-dash',type:'line',source:'plan',filter:['!=',['get','k'],'auto'],layout:{'line-join':'round'},paint:{'line-color':['match',['get','k'],'nolegal','#e0201b','#6b2bd9'],'line-width':['interpolate',['linear'],['zoom'],8,3,14,6],'line-dasharray':[2,1.2]}});
+  for(const id of ['plan-halo','plan-line','plan-dash']) map.moveLayer(id);
+}
+const fmtMi=m=>(m/1609.34).toFixed(m<16093?1:0);
+function planRender(){
+  planMarkers();
+  const legs=PLAN.legs.filter(Boolean), tot=legs.reduce((s,l)=>s+l.m,0);
+  let manual=0, nolegal=0, closed=0; const warn=new Map();
+  for(const l of legs){ if(l.k==='manual') manual+=l.m; if(l.k==='nolegal') nolegal+=l.m; if(l.closed) closed++;
+    for(const p of l.parts){ const a=p.at; let why='';
+      if(a.kind===1) why=a.c==='blmprivate'?'BLM road through private land – access rights not recorded':'Gravel FS road, no MVUM – SxS use not confirmed';
+      else if(a.kind===2) why='crossing – cross at about 90°';
+      else if(a.kind===3) why=`link you approved in review${a.c&&a.c!=='gap'?' ('+(LKIND[a.c]||a.c).toLowerCase()+')':''}`;
+      else if(a.c==='nomvum') why='no MVUM – open unless gated or signed';
+      else if(a.c==='wide') why='trail over 50 in – check MVUM width limit';
+      else if(a.closedToday) why='seasonal – closed today';
+      if(!why) continue; const k=(a.n||'unnamed road')+'|'+why; warn.set(k,(warn.get(k)||0)+p.m); } }
+  const h=tot/1609.34/PLAN.speed;
+  $('#plMeta').textContent=PLAN.wps.length<2?(PLAN.wps.length?'Tap the map for the next point':'Tap the map to start'):`${fmtMi(tot)} mi · ${h<1?Math.round(h*60)+' min':Math.floor(h)+' h '+String(Math.round(h%1*60)).padStart(2,'0')+' min'} at ${PLAN.speed} mph`;
+  const W=$('#plWarn'); W.innerHTML='';
+  const line=(cls,txt)=>W.appendChild(el('div',cls,txt));
+  if(nolegal) line('bad',`${fmtMi(nolegal)} mi with no legal connection (red dashes) – those points aren't in the same riding network`);
+  if(closed) line('bad',`Uses roads closed today (seasonal) – no open way around`);
+  if(manual) line('',`${fmtMi(manual)} mi drawn by hand (purple dashes) – not checked against the routes`);
+  for(const [k,m] of [...warn].sort((x,y)=>y[1]-x[1]).slice(0,6)){ const [n,why]=k.split('|'); line('',`${fmtMi(Math.max(m,161))} mi · ${n} – ${why}`); }
+  $('#plAuto').classList.toggle('on',PLAN.mode==='auto'); $('#plMan').classList.toggle('on',PLAN.mode!=='auto');
+  $('#plDel').hidden=PLAN.sel<0||PLAN.sel>=PLAN.wps.length; if(!$('#plDel').hidden) $('#plDel').textContent=`Remove point ${PLAN.sel===0?'S':PLAN.sel}`;
+  for(const b of ['#plUndo','#plClear']) $(b).disabled=!PLAN.wps.length;
+  for(const b of ['#plSave','#plGpx','#plLoop']) $(b).disabled=PLAN.wps.length<2;
+}
+async function planTap(ll){
+  const w={mode:PLAN.mode}; PLAN.wps.push(w); PLAN.sel=-1;
+  await planPlace(w,ll);
+  if(PLAN.mode==='auto' && !w.nw) toast('No legal route here – this point stays where you tapped (red dashes until it connects)',3500);
+  planLegs([PLAN.wps.length-1]);
+}
+function planStart(){
+  if(document.body.classList.contains('reviewing')) exitReview();
+  closeCard(); for(const k in PANELS) $('#'+k).classList.add('hidden');
+  PLAN.on=true; document.body.classList.add('planning'); $('#btnPlan').classList.add('on'); planEnsureLayers();
+  if(!PLAN.wps.length){ const s=store.get('plan',null); if(s&&s.wps&&s.wps.length){ PLAN.wps=s.wps.map(w=>({ll:w.ll,nw:w.nw,mode:w.mode||'auto'})); planLegs(); } }
+  planRender(); planDraw();
+}
+function planStop(){ PLAN.on=false; document.body.classList.remove('planning'); $('#btnPlan').classList.remove('on'); }
+function planClearAll(){ for(const w of PLAN.wps) w.mk&&w.mk.remove(); PLAN.wps=[]; PLAN.legs=[]; PLAN.sel=-1; PLAN.seq++; planDraw(); planSave(); planRender(); }
+function planRemove(k){ const w=PLAN.wps[k]; w.mk&&w.mk.remove(); PLAN.wps.splice(k,1); PLAN.legs.splice(Math.max(0,k-1),1); PLAN.sel=-1;
+  // the leg into the point after the removed one now starts from the one before
+  if(k>0 && k<PLAN.wps.length) planLegs([k]); else { PLAN.legs.length=Math.max(0,PLAN.wps.length-1); planDraw(); planSave(); planRender(); } }
+function planCoords(){ const out=[]; for(const l of PLAN.legs) if(l) for(const c of l.coords){ const p=out[out.length-1]; if(!p||p[0]!==c[0]||p[1]!==c[1]) out.push([+c[0].toFixed(6),+c[1].toFixed(6)]); } return out; }
+function planName(){ const tot=PLAN.legs.filter(Boolean).reduce((s,l)=>s+l.m,0); return `Planned route ${fmtMi(tot)} mi – ${new Date().toLocaleDateString()}`; }
+$('#btnPlan').onclick=()=>PLAN.on?planStop():planStart();
+$('#plX').onclick=planStop;
+$('#plAuto').onclick=()=>{ PLAN.mode='auto'; store.set('planMode','auto'); planRender(); };
+$('#plMan').onclick=()=>{ PLAN.mode='manual'; store.set('planMode','manual'); planRender(); };
+$('#plUndo').onclick=()=>{ if(PLAN.wps.length) planRemove(PLAN.wps.length-1); };
+$('#plClear').onclick=()=>{ if(confirm('Clear this route?')) planClearAll(); };
+$('#plDel').onclick=()=>{ if(PLAN.sel>=0) planRemove(PLAN.sel); };
+$('#plMe').onclick=()=>{ startGps(); if(!gps){ toast('Waiting for your location… tap again in a moment'); return; }
+  const w={mode:PLAN.mode}; PLAN.wps.unshift(w); for(const x of PLAN.wps) x.mk&&x.mk.remove(), x.mk=null; PLAN.legs.unshift(null);
+  planPlace(w,{lng:gps[0],lat:gps[1]}).then(()=>planLegs([0])); };
+$('#plLoop').onclick=()=>{ const s=PLAN.wps[0]; if(!s) return; PLAN.wps.push({mode:PLAN.mode,ll:s.ll.slice(),nw:s.nw}); planLegs([PLAN.wps.length-1]); };
+$('#plSpeed').value=String(PLAN.speed);
+$('#plSpeed').onchange=e=>{ PLAN.speed=+e.target.value; store.set('planSpeed',PLAN.speed); planRender(); };
+$('#plFit').onclick=()=>{ const cs=planCoords(); if(!cs.length) return; let b=[180,90,-180,-90]; for(const c of cs){ b[0]=Math.min(b[0],c[0]); b[1]=Math.min(b[1],c[1]); b[2]=Math.max(b[2],c[0]); b[3]=Math.max(b[3],c[1]); } map.fitBounds([[b[0],b[1]],[b[2],b[3]]],{padding:{top:$('#plan').getBoundingClientRect().bottom+30,bottom:60,left:40,right:80},maxZoom:15}); };
+$('#plSave').onclick=async()=>{
+  const n=prompt('Name this route',planName()); if(n===null) return;
+  const cs=planCoords(), id=Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  const feats=[{type:'Feature',properties:{n:n||planName()},geometry:{type:'LineString',coordinates:cs}}];
+  const t={id,name:n||planName(),file:'Route planner',color:ICOL[IMPORTS.length%ICOL.length],on:true,added:Date.now(),mi:lenMi(feats[0]),lines:1,pts:0,feats};
+  await IDB.put(t); IMPORTS.push(t); refreshImports(); raiseImports(); for(const id of ['plan-halo','plan-line','plan-dash']) map.moveLayer(id);
+  toast(`Saved “${t.name}” – it's in ☰ › Imported tracks`,3500);
+};
+$('#plGpx').onclick=async()=>{
+  const name=planName(), esc=s=>s.replace(/[<&>"]/g,c=>({'<':'&lt;','&':'&amp;','>':'&gt;','"':'&quot;'}[c]));
+  const gpx='<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="SxS Routes" xmlns="http://www.topografix.com/GPX/1/1">'+
+    PLAN.wps.map((w,i)=>`<wpt lat="${w.ll[1].toFixed(6)}" lon="${w.ll[0].toFixed(6)}"><name>${i===0?'Start':i===PLAN.wps.length-1?'End':'Point '+i}</name></wpt>`).join('')+
+    `<trk><name>${esc(name)}</name><trkseg>`+planCoords().map(c=>`<trkpt lat="${c[1]}" lon="${c[0]}"/>`).join('')+'</trkseg></trk></gpx>';
+  const file=new File([gpx],name.replace(/[^\w .-]+/g,'-')+'.gpx',{type:'application/gpx+xml'});
+  try{ if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:name}); return; } }catch(e){ if(e.name==='AbortError') return; }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+};
+// re-route when "Open today" changes (closed seasonal roads are avoided only while it's on)
+$('#btnToday').addEventListener('click',()=>{ if(PLAN.wps.length>1) planLegs(); });
+gidx().catch(()=>{});
+window.__plan=PLAN; window.__groute={graphFor,gsnap,groute};
+
 }

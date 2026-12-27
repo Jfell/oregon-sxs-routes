@@ -152,3 +152,20 @@ body.reviewing #focus{display:none}
 #rvSug .rvs{font-weight:600;font-size:14px}#rvSug .rvs.y,#rvSug .rvs.c{color:#7ee29a}#rvSug .rvs.n{color:#c9c9c9}#rvSug .rvs.l,#rvSug .rvs.u{color:#ffd27a}
 #rvSug .small{color:#e6e1d8;margin:2px 0 6px}
 #rvOrder{font-size:16px;margin:4px 0 6px;max-width:100%}
+
+/* route planner */
+#plan{display:none;position:fixed;left:8px;right:8px;top:100px;z-index:7;background:#3a1030;color:#fff;border-radius:12px;padding:8px 10px;box-shadow:0 3px 14px #0005}
+body.planning #plan{display:block}
+body.planning #focus,body.planning #review{display:none}
+#plan .plh{display:flex;align-items:center;gap:8px}#plan .plh .chip{min-height:30px;padding:0 10px}#plWarn:empty{display:none}#plan .plh b{font-size:16px}#plan .plh small{flex:1;font-size:13px;opacity:.9}
+#plan .fb{display:flex;gap:6px;margin-top:6px;overflow-x:auto;align-items:center}
+#plan .chip{flex:none;background:#ffffff1f;color:#fff;border-color:#ffffff40;font:inherit;font-size:14px;min-height:34px;padding:0 11px}
+#plan .chip:disabled{opacity:.4}
+#plan select.chip{padding:5px 8px;-webkit-appearance:none;appearance:none}
+#plan .seg{display:inline-flex;flex:none}#plan .seg .chip{border-radius:0}#plan .seg .chip:first-child{border-radius:20px 0 0 20px}#plan .seg .chip:last-child{border-radius:0 20px 20px 0;margin-left:-1px}
+#plan .chip.on{background:#fff;color:#3a1030}
+#plWarn{margin-top:5px;max-height:4.1em;overflow-y:auto;font-size:12.5px;line-height:1.35}
+#plWarn div{padding:1px 0;opacity:.92}#plWarn .bad{color:#ffb3b0;opacity:1}
+.wpt{width:26px;height:26px;border-radius:50%;background:#ff1f8f;color:#fff;border:2.5px solid #fff;box-shadow:0 1px 5px #0008;display:grid;place-items:center;font:700 12px system-ui,sans-serif;cursor:grab}
+.wpt.start{background:#18b84a}.wpt.sel{outline:3px solid #ffe600}
+#btnPlan.on{background:#ff1f8f}#btnPlan.on svg{fill:#fff;stroke:#fff}
