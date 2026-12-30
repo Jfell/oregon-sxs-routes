@@ -1170,7 +1170,7 @@ function loadLinks(){
 }
 // links show with the network-areas layer (zoom 7+) and, in focus, the focused network's links at any zoom
 async function setLinks(){
-  const want=DEV&&($('#lNet').checked||FOCUS);   // near-miss links are an editor tool
+  const want=$('#lNet').checked||FOCUS;
   if(!want && !linksP) return;
   try{ await loadLinks(); }catch(e){ return; }
   const fi=FOCUS?['literal',[...FOCUS.ids]]:null, f=FOCUS?['any',['in',['get','a'],fi],['in',['get','b'],fi]]:true;
@@ -1181,20 +1181,25 @@ function fmtLen(m){ return m<300?`${Math.round(m*3.281)} ft (${m} m)`:`${(m/1609
 async function showLinkCard(p){
   try{ await loadNets(); }catch(e){}
   const A=NETS&&NETS.byId[p.a], B=NETS&&NETS.byId[p.b]; closeCard();
-  $('#cKind').textContent='Networks almost meet'; $('#cKind').style.setProperty('--k','#ff6a13');
-  $('#cName').textContent=`${A?'#'+A.id+' '+A.n:'#'+p.a} ↔ ${B?'#'+B.id+' '+B.n:'#'+p.b}`;
-  const t=$('#cToday'); t.className='today closed'; t.textContent=p.k==='gap'?`${fmtLen(+p.m)} gap – no mapped road`:`${fmtLen(+p.m)} on ${p.r} – ${LKIND[p.k]}`;
-  $('#cDesc').textContent=p.t+' The app keeps these as two separate networks.';
+  const mine=DEV?REV[p.id]:null, d=mine?mine.d:p.rv, same=p.a===p.b;
+  const gap=p.k==='gap'?`${fmtLen(+p.m)} gap – no mapped road`:`${fmtLen(+p.m)} on ${p.r} – ${LKIND[p.k]}`;
+  $('#cKind').textContent=d==='y'?'Judged connection':d==='n'?'Judged: no connection':'Near miss – not checked';
+  $('#cKind').style.setProperty('--k',d==='y'?'#18b84a':d==='n'?'#8b8f94':'#ff6a13');
+  $('#cName').textContent=(same||!A||!B)?(p.k==='gap'?'Gap between two roads':`Along ${p.r}`):`#${A.id} ${A.n} ↔ #${B.id} ${B.n}`;
+  const t=$('#cToday'); t.className='today '+(d==='y'?'open':'closed'); t.textContent=gap;
+  $('#cDesc').textContent=(d==='y'?'The map treats these roads as connected here, so the riding areas on each side are joined. This is a judgment by the map\'s editor (imagery and riding experience), not something an official map shows – check the ground before you count on it. '
+    :d==='n'?'The map\'s editor checked this spot and judged there\'s no legal way through, so the riding areas stay separate here. '
+    :'Two riding areas come close here but the official data doesn\'t connect them. Nobody has checked it yet, so the map keeps them separate. ')+(d==='y'?'':p.t);
   const box=$('#cSheets'); box.innerHTML=''; const row=el('div','row');
   for(const N of [A,B]) if(N && (!FOCUS||FOCUS.id!==N.id)){ const b=el('button','btn',`Focus #${N.id} ${N.n}`); b.onclick=()=>focusNetwork(N.id); row.appendChild(b); }
   box.appendChild(row);
-  await loadSug(); const sg=SUG[p.id]; if(sg) box.appendChild(el('div','small',`Claude (imagery): ${SUGL[sg.s][0]}. ${sg.t}`));
-  const mine=REV[p.id], rr=el('div','row');
+  if(DEV){ await loadSug(); } const sg=DEV&&SUG[p.id]; if(sg) box.appendChild(el('div','small',`Claude (imagery): ${SUGL[sg.s][0]}. ${sg.t}`));
+  const rr=el('div','row');
   const yb=el('button','btn'+(mine&&mine.d==='y'?'':' ghost'),'✓ Connects'), nb=el('button','btn'+(mine&&mine.d==='n'?'':' ghost'),'✗ Doesn\'t connect'), rv=el('button','btn ghost','Review all near-misses');
   yb.onclick=()=>{ decide(p.id,'y'); showLinkCard(p); }; nb.onclick=()=>{ decide(p.id,'n'); showLinkCard(p); }; rv.onclick=()=>startReview(p.id);
   rr.append(yb,nb,rv); if(DEV) box.appendChild(rr);
-  if(mine) box.appendChild(el('div','small',`Your review: ${mine.d==='y'?'connects':'doesn\'t connect'}${mine.r?' – '+mine.r:''}${mine.note?' – “'+mine.note+'”':''}`));
-  $('#cSrc').textContent='Networks only join where legal routes touch or cross a road at the same spot.';
+  if(DEV&&mine) box.appendChild(el('div','small',`Your review: ${mine.d==='y'?'connects':'doesn\'t connect'}${mine.r?' – '+mine.r:''}${mine.note?' – “'+mine.note+'”':''}`));
+  $('#cSrc').textContent=d?'Judged connections are shown as dotted lines: green = connected, gray = not connected.':'Networks only join where legal routes touch or cross a road at the same spot.';
   $('#card').classList.remove('hidden');
 }
 
