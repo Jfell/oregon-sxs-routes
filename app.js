@@ -15,7 +15,10 @@ const BASES=['img','eimg','clar','topo','etopo'];
 const BASENAME={img:'USGS imagery',eimg:'Esri imagery',clar:'Esri Clarity',topo:'USGS topo',etopo:'Esri topo'};
 const isImg=b=>b==='img'||b==='eimg'||b==='clar';
 function store0(k,d){ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } }
-const COLOR = {nomvum:'#00b8ff', county:'#00a3a3', ride:'#0a63ff', open:'#ff8a00', closed:'#8b8f94', nosxs:'#e0201b', wide:'#9b1dff', special:'#ff00c8', private:'#e0b77a', fsclosed:'#f4f4f4'};
+const COLOR0 = {nomvum:'#00b8ff', county:'#00a3a3', ride:'#0a63ff', open:'#ff8a00', closed:'#8b8f94', nosxs:'#e0201b', wide:'#9b1dff', special:'#ff00c8', private:'#e0b77a', fsclosed:'#f4f4f4'};
+const _ls=(k,d)=>{ try{ const v=localStorage.getItem(k); return v===null?d:JSON.parse(v); }catch(e){ return d; } };
+const COLOR = Object.assign({},COLOR0,_ls('colors',{}));   // the rider can recolor routes in the legend
+let SIMPLE=!!_ls('simpleColors',false);                    // all rideable classes in one color
 const KIND = {
   ride:['Rideable yearlong','#0a63ff'], seasonal:['Seasonal','#d97700'], nosxs:['NO SxS – highway-legal only','#e0201b'],
   wide:['Trail over 50 in – check MVUM','#9b1dff'], county:['County road – ATV-open by ordinance','#00a3a3'], nomvum:['Open road – forest has no MVUM','#00b8ff'], special:['Special designation – check MVUM','#c0009a'], private:['Private road – no public right (unposted roads: see note)','#b8864b'], fsclosed:['Closed Forest Service road – no motor vehicles','#6b6f74']
@@ -68,7 +71,18 @@ map.addControl(new maplibregl.ScaleControl({unit:'imperial'}), 'bottom-left');
 map.on('moveend', ()=>store.set('view',{c:map.getCenter().toArray(), z:map.getZoom()}));
 
 function lineColor(){
-  return ['match',['get', todayOn ? 'st' : 'st0'], 'ride',COLOR.ride,'open',COLOR.open,'closed',COLOR.closed,'nosxs',COLOR.nosxs,'wide',COLOR.wide,'county',COLOR.county,'nomvum',COLOR.nomvum,COLOR.special];
+  const R=COLOR.ride, c=k=>SIMPLE?R:COLOR[k];
+  return ['match',['get', todayOn ? 'st' : 'st0'], 'ride',R,'open',c('open'),'closed',COLOR.closed,'nosxs',COLOR.nosxs,'wide',c('wide'),'county',c('county'),'nomvum',c('nomvum'),COLOR.special];
+}
+function applyColors(){
+  for(const id of ['routes','ov']) if(map.getLayer(id)) map.setPaintProperty(id,'line-color',lineColor());
+  if(map.getLayer('routes-private')) map.setPaintProperty('routes-private','line-color',COLOR.private);
+  if(map.getLayer('routes-fsclosed')) map.setPaintProperty('routes-fsclosed','line-color',COLOR.fsclosed);
+  legendColors();
+}
+function legendColors(){
+  document.querySelectorAll('.legend li[data-k]').forEach(li=>{ const k=li.dataset.k, merged=SIMPLE&&['open','wide','county','nomvum'].includes(k);
+    const col=merged?COLOR.ride:COLOR[k]; li.querySelector('i').style.setProperty('--c',col); const inp=li.querySelector('input'); if(inp) inp.value=col; li.classList.toggle('merged',merged); });
 }
 // Start as soon as the style is ready, not on 'load' (which waits for the base-map imagery to arrive;
 // a slow USGS/Esri tile server held the routes back for 20-30 s).
@@ -401,7 +415,7 @@ $('#btnTrack').onclick=()=>{ recording=!recording; $('#btnTrack').classList.togg
 
 /* ---------- top bar ---------- */
 $('#btnToday').onclick=e=>{ todayOn=!todayOn; e.currentTarget.classList.toggle('on',todayOn); e.currentTarget.setAttribute('aria-pressed',todayOn);
-  if(map.getLayer('routes')) map.setPaintProperty('routes','line-color',lineColor()); if(map.getLayer('ov')) map.setPaintProperty('ov','line-color',lineColor()); };
+  applyColors(); };
 function setBase(b){ base=b; for(const k of BASES) map.setLayoutProperty(k,'visibility',k===b?'visible':'none');
   $('#btnBase').textContent=isImg(b)?'Imagery':'Topo'; try{ localStorage.setItem('base',JSON.stringify(b)); }catch(e){} setNames(namesOn);
   for(const x of document.querySelectorAll('#basepick [data-b]')) x.classList.toggle('on',x.dataset.b===b); }
@@ -1566,6 +1580,14 @@ $('#plGpx').onclick=async()=>{
 // re-route when "Open today" changes (closed seasonal roads are avoided only while it's on)
 $('#btnToday').addEventListener('click',()=>{ if(PLAN.wps.length>1) planLegs(); });
 gidx().catch(()=>{});
+/* ---------- route colors (legend) ---------- */
+document.querySelectorAll('.legend li[data-k]').forEach(li=>{ const k=li.dataset.k, i=li.querySelector('i'), lab=document.createElement('label'), inp=document.createElement('input');
+  inp.type='color'; inp.value=COLOR[k]; inp.setAttribute('aria-label','Color for: '+li.textContent.trim()); lab.className='sw'; i.replaceWith(lab); lab.append(i,inp);
+  inp.oninput=e=>{ if(SIMPLE&&['open','wide','county','nomvum'].includes(k)) return; COLOR[k]=e.target.value; const s=store.get('colors',{}); s[k]=e.target.value; store.set('colors',s); applyColors(); }; });
+$('#simpleCol').checked=SIMPLE;
+$('#simpleCol').onchange=e=>{ SIMPLE=e.target.checked; store.set('simpleColors',SIMPLE); applyColors(); };
+$('#colReset').onclick=()=>{ Object.assign(COLOR,COLOR0); store.set('colors',{}); applyColors(); toast('Colors reset'); };
+legendColors(); onReady(()=>setTimeout(applyColors,0));
 /* ---------- map edits: connections and disconnections made by the map's editor ----------
    Everyone sees them (data/map_edits.json): a green dashed line where roads were connected by hand,
    a red × where a road is blocked, an orange ‖ where roads look like they meet but don't.

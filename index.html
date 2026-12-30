@@ -202,19 +202,21 @@
   <div class="row"><button class="btn" id="rvStart">Start review</button><button class="btn ghost" id="rvSend">Send my reviews</button><button class="btn ghost" id="rvClear">Clear</button></div>
   </div>
   <h3>Legend</h3>
+  <label class="tog"><input type="checkbox" id="simpleCol"> Simple colors <small>all rideable roads one color (seasonal-open, wide trails, no-MVUM and county roads too); closed, no-SxS and check-MVUM keep theirs</small></label>
+  <p class="small">Tap a line sample below to pick your own color. <button class="linkbtn" id="colReset">Reset colors</button></p>
   <p class="small"><b>Map dots</b> (Layers): <span style="color:#e8590c">● A riding area</span> · <span style="color:#f08c00">● S staging</span> · <span style="color:#1c7ed6">● W waterfall</span> · <span style="color:#2b8a3e">● N natural feature</span> · <span style="color:#7048e8">● H historic</span> · <span style="color:#c92a2a">● L lookout</span> · <span style="color:#0b7285">● V viewpoint</span> · <span style="color:#5c940d">● C campground</span></p>
   <p class="small"><b>Dotted lines between riding areas</b> are judged connections – spots the official maps don't connect, checked by the map's editor: <span style="color:#18b84a">green = treated as connected</span>, <span style="color:#6b6f74">gray = not connected</span>, <span style="color:#ff6a13">orange = not checked yet</span>. Tap one for details.</p>
   <ul class="legend">
-    <li><i style="--c:#0a63ff"></i>Rideable yearlong (FS road open to all vehicles, BLM route, county gravel across BLM)</li>
-    <li><i style="--c:#ff8a00"></i>Seasonal – open today</li>
-    <li><i style="--c:#8b8f94"></i>Seasonal – closed today (or dates not recorded)</li>
-    <li><i style="--c:#e0201b"></i>NO SxS – highway-legal vehicles only (gravel)</li>
-    <li><i style="--c:#9b1dff"></i>Trail open over 50 in – confirm on MVUM</li>
-    <li><i style="--c:#00b8ff"></i>Malheur &amp; Wallowa-Whitman NF road – no MVUM published; open unless gated/signed closed</li>
-    <li><i style="--c:#c8c8c8"></i>Faint white dots – Forest Service road closed to all motor vehicles (not on the MVUM)</li>
-    <li><i style="--c:#e0b77a"></i>Light tan dashed – private road, BLM admin access only; no public right (tap for what that means on unposted roads)</li>
+    <li data-k="ride"><i style="--c:#0a63ff"></i>Rideable yearlong (FS road open to all vehicles, BLM route, county gravel across BLM)</li>
+    <li data-k="open"><i style="--c:#ff8a00"></i>Seasonal – open today</li>
+    <li data-k="closed"><i style="--c:#8b8f94"></i>Seasonal – closed today (or dates not recorded)</li>
+    <li data-k="nosxs"><i style="--c:#e0201b"></i>NO SxS – highway-legal vehicles only (gravel)</li>
+    <li data-k="wide"><i style="--c:#9b1dff"></i>Trail open over 50 in – confirm on MVUM</li>
+    <li data-k="nomvum"><i style="--c:#00b8ff"></i>Malheur &amp; Wallowa-Whitman NF road – no MVUM published; open unless gated/signed closed</li>
+    <li data-k="fsclosed"><i style="--c:#c8c8c8"></i>Faint white dots – Forest Service road closed to all motor vehicles (not on the MVUM)</li>
+    <li data-k="private"><i style="--c:#e0b77a"></i>Light tan dashed – private road, BLM admin access only; no public right (tap for what that means on unposted roads)</li>
     <li><i style="--c:#9c27b0"></i>Purple dashed – roads you marked as known open (your notes, this phone only)</li>
-    <li><i style="--c:#00a3a3"></i>County road or town street open to ATVs by ordinance (Lake, Grant, Baker, Union and Umatilla counties; Lakeview, Sumpter, John Day and Sweet Home)</li>
+    <li data-k="county"><i style="--c:#00a3a3"></i>County road or town street open to ATVs by ordinance (Lake, Grant, Baker, Union and Umatilla counties; Lakeview, Sumpter, John Day and Sweet Home)</li>
     <li><i class="solid" style="--c:#111"></i>Your recorded track</li>
   </ul>
   <h3>BLM areas</h3>
