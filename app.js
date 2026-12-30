@@ -437,7 +437,8 @@ $('#lPoi').onchange=e=>{ LAY.poi=e.target.checked; store.set('layers',LAY); poiF
 $('#lCamp').onchange=e=>{ LAY.camp=e.target.checked; store.set('layers',LAY); poiFilter(); syncChip(); };
 $('#lFsc').checked=LAYF; $('#lFsc').onchange=e=>{ LAYF=LAY.fsc=e.target.checked; store.set('layers',LAY); lastThr=-1; applySpur(); };
 $('#lPriv').checked=LAYP; $('#lPriv').onchange=e=>{ LAYP=LAY.priv=e.target.checked; store.set('layers',LAY); lastThr=-1; applySpur(); };
-$('#lNet').checked=!!LAY.net; $('#lNet').onchange=e=>{ LAY.net=e.target.checked; store.set('layers',LAY); setNetAreas(); setLinks(); syncChip(); };
+$('#lNet').checked=LAY.net!==false;   // on unless turned off
+syncChip(); $('#lNet').onchange=e=>{ LAY.net=e.target.checked; store.set('layers',LAY); setNetAreas(); setLinks(); syncChip(); };
 if(LAY.wild===undefined) LAY.wild=true; $('#lWild').checked=LAY.wild; $('#lWild').onchange=e=>{ LAY.wild=e.target.checked; store.set('layers',LAY); setWild(); syncChip(); };
 $('#lStage').checked=LAY.stage; $('#lPoi').checked=!!LAY.poi; $('#lCamp').checked=!!LAY.camp;
 onReady(()=>setTimeout(()=>{ for(const [k,id] of [['blm','lBlm'],['tma','lTma'],['own','lOwn']]) if(LAY[k]){ $('#'+id).checked=true; $('#'+id).dispatchEvent(new Event('change')); } },1500));
@@ -1169,7 +1170,7 @@ function loadLinks(){
 }
 // links show with the network-areas layer (zoom 7+) and, in focus, the focused network's links at any zoom
 async function setLinks(){
-  const want=$('#lNet').checked||FOCUS;
+  const want=DEV&&($('#lNet').checked||FOCUS);   // near-miss links are an editor tool
   if(!want && !linksP) return;
   try{ await loadLinks(); }catch(e){ return; }
   const fi=FOCUS?['literal',[...FOCUS.ids]]:null, f=FOCUS?['any',['in',['get','a'],fi],['in',['get','b'],fi]]:true;
