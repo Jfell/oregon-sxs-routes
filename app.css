@@ -176,3 +176,29 @@ body.planning #focus,body.planning #review{display:none}
 #ack.hidden{display:none}
 #ack .ackbox{background:#fff;color:var(--ink);border-radius:16px;max-width:460px;max-height:85vh;overflow:auto;padding:18px 18px 16px;box-shadow:0 6px 30px #0008}
 #ack h2{margin:0 0 8px;font-size:20px}#ack p{font-size:15px;line-height:1.4;margin:0 0 10px}#ack .btn{width:100%;justify-content:center;margin-top:4px}
+
+/* edit roads (editor) */
+#edit{display:none;position:fixed;left:8px;right:8px;top:100px;z-index:7;background:#0f3d22;color:#fff;border-radius:12px;padding:8px 10px;box-shadow:0 3px 14px #0005}
+body.editing #edit{display:block}
+body.editing #focus,body.editing #review,body.editing #plan{display:none}
+#edit .plh{display:flex;align-items:center;gap:8px}#edit .plh b{font-size:16px}#edit .plh small{flex:1;font-size:13px;opacity:.9}#edit .plh .chip{min-height:30px;padding:0 10px}
+#edit .fb{display:flex;gap:6px;margin-top:6px;overflow-x:auto;align-items:center}
+#edit .chip{flex:none;background:#ffffff1f;color:#fff;border-color:#ffffff40;font:inherit;font-size:14px;min-height:34px;padding:0 11px}
+#edit .chip.on{background:#fff;color:#0f3d22}#edit .chip:disabled{opacity:.4}
+#edit .seg{display:inline-flex;flex:none}#edit .seg .chip{border-radius:0}#edit .seg .chip:first-child{border-radius:20px 0 0 20px}#edit .seg .chip:last-child{border-radius:0 20px 20px 0;margin-left:-1px}
+#edNote{width:100%;box-sizing:border-box;margin-top:6px;padding:8px 10px;border-radius:10px;border:0;font:inherit;font-size:15px}
+/* report form */
+#fb{position:fixed;inset:0;z-index:50;background:#000a;display:grid;place-items:center;padding:16px}
+#fb.hidden{display:none}
+#fb .ackbox{position:relative;background:#fff;color:var(--ink);border-radius:16px;max-width:460px;width:100%;max-height:88vh;overflow:auto;padding:16px;box-sizing:border-box}
+#fb h2{margin:0 30px 6px 0;font-size:19px}#fb .x{position:absolute;right:8px;top:8px}
+.fbtype{display:flex;flex-wrap:wrap;gap:6px}.fbtype .chip{font-size:14px;text-align:left}.fbtype .chip.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+#fbNote{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:10px;border:1px solid #ccd;font:inherit;font-size:15px;margin:4px 0 8px}
+.pics{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.pics .pic{position:relative}.pics img{width:72px;height:72px;object-fit:cover;border-radius:8px;display:block}
+.pics button{position:absolute;top:-6px;right:-6px;width:24px;height:24px;border-radius:50%;border:0;background:#000c;color:#fff;font-size:15px;line-height:1}
+#fbSend:disabled{opacity:.45}
+#pick{display:none}body.picking #pick{display:block}
+#pick .cross{position:fixed;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;z-index:20;pointer-events:none;background:linear-gradient(#e0201b,#e0201b) center/3px 100% no-repeat,linear-gradient(#e0201b,#e0201b) center/100% 3px no-repeat;filter:drop-shadow(0 0 2px #fff)}
+#pick .pickbar{position:fixed;left:8px;right:8px;bottom:24px;z-index:21;background:#fff;border-radius:14px;padding:10px;display:flex;gap:8px;align-items:center;box-shadow:0 3px 14px #0005;flex-wrap:wrap}
+#pick .pickbar span{flex:1 1 100%;font-size:14px}
+.fbtype .chip{background:#eef1f5;color:var(--ink);border:1px solid #d5dbe3}

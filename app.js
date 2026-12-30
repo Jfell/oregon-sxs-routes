@@ -41,10 +41,14 @@ function status(p){
 }
 
 /* ---------- map ---------- */
-const view = (()=>{ const m=location.hash.match(/^#map=([\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)/); if(m){ history.replaceState(null,'',location.pathname+location.search); return {c:[+m[3],+m[2]],z:+m[1]}; } return store.get('view', {c:[-121.55,44.2], z:10}); })();
+let INSUG=null;
+const view = (()=>{ const sm=location.hash.match(/^#sug=([\w-]+)/);
+  if(sm){ try{ const s=JSON.parse(decodeURIComponent(escape(atob(sm[1].replace(/-/g,'+').replace(/_/g,'/'))))); history.replaceState(null,'',location.pathname+location.search); INSUG=s; return {c:s.ll,z:15}; }catch(e){} }
+  const m=location.hash.match(/^#map=([\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)/); if(m){ history.replaceState(null,'',location.pathname+location.search); return {c:[+m[3],+m[2]],z:+m[1]}; } return store.get('view', {c:[-121.55,44.2], z:10}); })();
 // tools for the map's builder (near-miss review): on with ?dev=1, off with ?dev=0, or on automatically once this phone has reviews
 const DEV=(()=>{ const q=new URLSearchParams(location.search); if(q.has('dev')) store.set('dev',q.get('dev')!=='0'); const v=store.get('dev',null); return v===null?Object.keys(store.get('linkrev',{})).length>0:!!v; })();
 document.body.classList.toggle('dev',DEV);
+if(INSUG && DEV){ const L=store.get('sugs',[]), k=INSUG.at+'|'+INSUG.ll.join(','); if(!L.some(x=>x.at+'|'+x.ll.join(',')===k)){ L.push(INSUG); store.set('sugs',L); } }
 const map = new maplibregl.Map({
   container:'map', center:view.c, zoom:view.z, maxZoom:18, attributionControl:{compact:true},
   style:{version:8, glyphs:new URL('lib/fonts/',location.href).href+'{fontstack}/{range}.pbf', sources:{
@@ -170,7 +174,10 @@ window.loadTilesInView=loadTilesInView;
 map.on('click', e=>{
   if(Date.now()-swallowTap<700) return;  // that tap only closed a panel
   if(PLAN.on){ planTap(e.lngLat); return; }
+  if(ED.on){ edTap(e.lngLat); return; }
   const p=e.point, b=[[p.x-14,p.y-14],[p.x+14,p.y+14]];
+  if(map.getLayer('medit-pt')){ const mh=map.queryRenderedFeatures(b,{layers:['medit-pt','medit-line']}); if(mh.length){ showEditCard(mh[0].properties.id); return; } }
+  if(DEV&&map.getLayer('sugs')){ const sh=map.queryRenderedFeatures(b,{layers:['sugs']}); if(sh.length){ const s=SUGS.find(x=>sugKey(x)===sh[0].properties.k); if(s){ showSug(s); return; } } }
   const ph = map.getLayer('poi') ? map.queryRenderedFeatures(b,{layers:['poi']}) : [];
   if(ph.length){ showPoi(ph[0]); return; }
   if(map.getLayer('imports')){ const ih=map.queryRenderedFeatures(b,{layers:['imports-pts','imports']}); if(ih.length){ showImport(ih[0], e.lngLat, b); return; } }
@@ -1553,6 +1560,207 @@ $('#plGpx').onclick=async()=>{
 // re-route when "Open today" changes (closed seasonal roads are avoided only while it's on)
 $('#btnToday').addEventListener('click',()=>{ if(PLAN.wps.length>1) planLegs(); });
 gidx().catch(()=>{});
+/* ---------- map edits: connections and disconnections made by the map's editor ----------
+   Everyone sees them (data/map_edits.json): a green dashed line where roads were connected by hand,
+   a red × where a road is blocked, an orange ‖ where roads look like they meet but don't.
+   The editor (dev phones) makes new ones in Edit roads mode; they show at once on that phone, and once
+   sent and rebuilt they change the riding networks and route planner for everyone. */
+const MAIN_URL='https://jfell.github.io/oregon-sxs-routes/';
+const ETYPE={join:'Connection added',cut:'Blocked here',sep:'Roads don\'t connect here'};
+const EWHY={join:['Road visible on imagery','I\'ve ridden it','Short track or trail','OK to cross here'],cut:['Locked gate','Washed out / impassable','Private – no access','Closed by the agency'],sep:['Doesn\'t connect','Cliff / drop-off','Fenced','Different levels (over/under)']};
+let MEPUB=[], MELOC=store.get('medits',[]);   // MELOC: [{id,t,g,why,note,at}] adds, and {t:'del',id} removals of published edits
+const meSave=()=>{ store.set('medits',MELOC); meDraw(); meCount(); };
+function meAll(){ const del=new Set(MELOC.filter(e=>e.t==='del').map(e=>e.id)); return MEPUB.filter(e=>!del.has(e.id)).concat(MELOC.filter(e=>e.t!=='del').map(e=>({...e,loc:1}))); }
+function meDraw(){
+  const s=map.getSource('medits'); if(!s) return;
+  s.setData({type:'FeatureCollection',features:meAll().map(e=>({type:'Feature',properties:{id:e.id,t:e.t,loc:e.loc?1:0},geometry:e.t==='join'?{type:'LineString',coordinates:e.g}:{type:'Point',coordinates:e.g[0]}}))});
+}
+function meLayers(){
+  if(map.getSource('medits')) return;
+  map.addSource('medits',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'medit-halo',type:'line',source:'medits',minzoom:9,filter:['==',['geometry-type'],'LineString'],layout:{'line-cap':'round'},paint:{'line-color':'#fff','line-width':6}});
+  map.addLayer({id:'medit-line',type:'line',source:'medits',minzoom:9,filter:['==',['geometry-type'],'LineString'],paint:{'line-color':'#13a538','line-width':3.5,'line-dasharray':[1.6,1]}});
+  map.addLayer({id:'medit-pt',type:'circle',source:'medits',minzoom:9,filter:['==',['geometry-type'],'Point'],paint:{'circle-radius':['interpolate',['linear'],['zoom'],9,5,14,9],'circle-color':['match',['get','t'],'cut','#e0201b','#ff8a00'],'circle-stroke-width':2.5,'circle-stroke-color':['case',['==',['get','loc'],1],'#ffe600','#fff']}});
+  map.addLayer({id:'medit-sym',type:'symbol',source:'medits',minzoom:11,filter:['==',['geometry-type'],'Point'],layout:{'text-field':['match',['get','t'],'cut','×','‖'],'text-font':['Open Sans Semibold'],'text-size':13,'text-allow-overlap':true,'text-ignore-placement':true},paint:{'text-color':'#fff'}});
+  meDraw();
+}
+onReady(()=>{ meLayers(); fetch('data/map_edits.json').then(r=>r.ok?r.json():{edits:[]}).then(d=>{ MEPUB=d.edits||[]; meDraw(); }).catch(()=>{}); });
+function showEditCard(id){
+  const e=meAll().find(x=>x.id===id); if(!e) return; closeCard();
+  $('#cKind').textContent='Map edit'; $('#cKind').style.setProperty('--k',e.t==='join'?'#13a538':e.t==='cut'?'#e0201b':'#ff8a00');
+  $('#cName').textContent=ETYPE[e.t];
+  const t=$('#cToday'); t.className='today '+(e.t==='join'?'open':'closed'); t.textContent=e.why||(e.t==='join'?'Riders can get through here':'No way through here');
+  $('#cDesc').textContent=(e.note?`“${e.note}” `:'')+(e.t==='join'?'Marked by hand: these roads connect even though the official data shows a gap.':e.t==='cut'?'The road can\'t be ridden through this spot, so the map treats it as two separate roads here.':'The roads come close here but don\'t join, so the map doesn\'t connect them here.');
+  const box=$('#cSheets'); box.innerHTML='';
+  if(DEV){ const r=el('div','row'), b=el('button','btn ghost',e.loc?'Delete this edit':'Remove this edit'); b.onclick=()=>{ if(!confirm(e.loc?'Delete this edit?':'Remove this edit for everyone? (takes effect when your edits are sent and rebuilt)')) return;
+      if(e.loc) MELOC=MELOC.filter(x=>x.id!==e.id); else MELOC.push({t:'del',id:e.id}); meSave(); closeCard(); }; r.appendChild(b); box.appendChild(r);
+    if(e.loc) box.appendChild(el('div','small','Not sent yet – ☰ › Edit roads › Send edits.')); }
+  $('#cSrc').textContent=e.at?`Map editor · ${new Date(e.at).toLocaleDateString()}`:'Map editor';
+  $('#card').classList.remove('hidden');
+}
+// nearest point on a drawn road to a tap (any road layer), within px pixels
+function roadAt(ll,px=22){
+  const p=map.project(ll), ls=['routes','routes-fsclosed','routes-private'].filter(l=>map.getLayer(l)&&map.getLayoutProperty(l,'visibility')!=='none');
+  const fs=map.queryRenderedFeatures([[p.x-px,p.y-px],[p.x+px,p.y+px]],{layers:ls}); const kx=KX(ll.lat); let best=null;
+  for(const f of fs){ const parts=f.geometry.type==='LineString'?[f.geometry.coordinates]:f.geometry.coordinates;
+    for(const cs of parts) for(let i=0;i<cs.length-1;i++){ const ax=cs[i][0],ay=cs[i][1],vx=(cs[i+1][0]-ax)*kx,vy=(cs[i+1][1]-ay)*KY,wx=(ll.lng-ax)*kx,wy=(ll.lat-ay)*KY,L2=vx*vx+vy*vy,t=L2?Math.max(0,Math.min(1,(vx*wx+vy*wy)/L2)):0,d=Math.hypot(wx-vx*t,wy-vy*t);
+      const legal=GLEGAL.has(f.properties.c), score=d-(legal?6:0);
+      if(!best||score<best.score) best={score,d,pt:[+(ax+(cs[i+1][0]-ax)*t).toFixed(6),+(ay+(cs[i+1][1]-ay)*t).toFixed(6)],n:f.properties.n||'',legal}; } }
+  return best;
+}
+/* edit mode */
+const ED={on:false,tool:'join',a:null,pend:null,mk:[]};
+function edMarkers(){ ED.mk.forEach(m=>m.remove()); ED.mk=[]; const pts=ED.pend?(ED.pend.t==='join'?ED.pend.g:[ED.pend.g[0]]):ED.a?[ED.a.pt]:[];
+  pts.forEach((p,i)=>{ const d=document.createElement('div'); d.className='wpt'+(i===0?' start':''); d.textContent=ED.pend&&ED.pend.t!=='join'?'!':i===0?'A':'B'; ED.mk.push(new maplibregl.Marker({element:d}).setLngLat(p).addTo(map)); });
+  const s=map.getSource('edpend'); if(s) s.setData({type:'FeatureCollection',features:ED.pend&&ED.pend.t==='join'?[{type:'Feature',properties:{},geometry:{type:'LineString',coordinates:ED.pend.g}}]:[]}); }
+function edRender(){
+  $('#edJoin').classList.toggle('on',ED.tool==='join'); $('#edCut').classList.toggle('on',ED.tool!=='join');
+  const f=$('#edForm'); f.hidden=!ED.pend;
+  $('#edMeta').textContent=ED.pend?(ED.pend.t==='join'?`Connect ${ED.pend.na||'road'} → ${ED.pend.nb||'road'} (${Math.round(dist(ED.pend.g[0],ED.pend.g[1]))} m)`:`${ED.pend.n||'Road'} at this spot`)
+    :ED.tool==='join'?(ED.a?'Now tap the road to connect it to':'Tap the first road'):'Tap the spot where roads don\'t go through';
+  if(ED.pend){ const t=ED.pend.t, w=$('#edWhy'); w.innerHTML='';
+    if(t!=='join'){ const tt=el('div','fb'); for(const [k,l] of [['cut','Blocked here'],['sep','Roads don\'t meet here']]){ const b=el('button','chip'+(t===k?' on':''),l); b.onclick=()=>{ ED.pend.t=k; ED.pend.why=''; edRender(); }; tt.appendChild(b); } w.appendChild(tt); }
+    const ch=el('div','fb'); for(const r of EWHY[t]){ const b=el('button','chip'+(ED.pend.why===r?' on':''),r); b.onclick=()=>{ ED.pend.why=ED.pend.why===r?'':r; edRender(); }; ch.appendChild(b); } w.appendChild(ch); }
+  const n=MELOC.length; $('#edSend').textContent=n?`Send edits (${n})`:'Send edits'; $('#edSend').disabled=!n; $('#edUndo').disabled=!n&&!ED.a&&!ED.pend;
+}
+function edTap(ll){
+  if(ED.pend) return;  // finish or cancel the open one first
+  const r=roadAt(ll);
+  if(ED.tool==='join'){
+    const pt=r?r.pt:[+ll.lng.toFixed(6),+ll.lat.toFixed(6)];
+    if(!ED.a){ ED.a={pt,n:r?r.n:''}; if(!r) toast('No road right there – the connection starts where you tapped',2500); }
+    else { ED.pend={t:'join',g:[ED.a.pt,pt],na:ED.a.n,nb:r?r.n:'',why:'',note:''}; ED.a=null; }
+  } else {
+    if(!r){ toast('Tap right on a road',2000); return; }
+    ED.pend={t:'cut',g:[r.pt],n:r.n,why:'',note:''};
+  }
+  $('#edNote').value=''; edMarkers(); edRender();
+}
+function edStart(tool){
+  if(PLAN.on) planStop(); if(document.body.classList.contains('reviewing')) exitReview();
+  closeCard(); for(const k in PANELS) $('#'+k).classList.add('hidden');
+  ED.on=true; if(tool) ED.tool=tool; document.body.classList.add('editing'); meLayers();
+  if(!map.getSource('edpend')){ map.addSource('edpend',{type:'geojson',data:{type:'FeatureCollection',features:[]}}); map.addLayer({id:'edpend',type:'line',source:'edpend',paint:{'line-color':'#13a538','line-width':4,'line-dasharray':[1,1]}}); }
+  edMarkers(); edRender();
+}
+function edStop(){ ED.on=false; ED.a=null; ED.pend=null; edMarkers(); document.body.classList.remove('editing'); }
+$('#edJoin').onclick=()=>{ ED.tool='join'; ED.a=null; ED.pend=null; edMarkers(); edRender(); };
+$('#edCut').onclick=()=>{ ED.tool='cut'; ED.a=null; ED.pend=null; edMarkers(); edRender(); };
+$('#edX').onclick=edStop;
+$('#edCancel').onclick=()=>{ ED.pend=null; ED.a=null; edMarkers(); edRender(); };
+$('#edOk').onclick=()=>{ const p=ED.pend; if(!p) return;
+  const e={id:'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),t:p.t,g:p.g,why:p.why,note:$('#edNote').value.trim(),at:new Date().toISOString()};
+  if(p.src) e.src=p.src;
+  MELOC.push(e); ED.pend=null; edMarkers(); meSave(); edRender(); if(p.sug) sugDone(p.sug);
+  toast(`${ETYPE[e.t]} – shows now on your phone; networks and routing change after you send edits and they're rebuilt`,4000); };
+$('#edUndo').onclick=()=>{ if(ED.pend||ED.a){ $('#edCancel').onclick(); return; } if(MELOC.length && confirm('Undo your last unsent edit?')){ MELOC.pop(); meSave(); edRender(); } };
+$('#edSend').onclick=async()=>{
+  const n=MELOC.length; if(!n) return;
+  const txt=JSON.stringify({app:'oregon-sxs-routes',kind:'map_edits',at:new Date().toISOString(),edits:MELOC}), file=new File([txt],`sxs-map-edits-${n}.json`,{type:'application/json'});
+  try{ if(navigator.canShare && navigator.canShare({files:[file]})){ await navigator.share({files:[file],title:'SxS map edits'}); return; } }catch(e){ if(e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(txt); toast(`Copied ${n} edits – paste them to Claude.`); }
+  catch(e){ const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download=file.name; a.click(); }
+};
+function meCount(){ const n=MELOC.length; if($('#edCount')) $('#edCount').textContent=n?`${n} not sent yet.`:''; }
+meCount();
+$('#edOpen').onclick=()=>{ $('#menu').classList.add('hidden'); edStart(); };
+// edits that came back in the published data are no longer pending on this phone
+onReady(()=>setTimeout(()=>{ if(!MEPUB.length) return; const pub=new Set(MEPUB.map(e=>e.id)); const keep=MELOC.filter(e=>e.t==='del'?pub.has(e.id):!pub.has(e.id)); if(keep.length!==MELOC.length){ MELOC=keep; meSave(); } },4000));
+
+/* ---------- report a problem / suggest a road change (everyone), with photos ---------- */
+const FBT={join:'These roads connect (map shows a gap)',cut:'Road doesn\'t go through (gate, washout, no connection)',info:'Wrong open/closed or road info',missing:'Missing road or trail',other:'Something else'};
+const FB={t:'',ll:null,road:'',photos:[]};
+function fbOpen(ll,road){
+  FB.t=''; FB.ll=ll?[+ll.lng.toFixed(5),+ll.lat.toFixed(5)]:null; FB.road=road||''; FB.photos=[]; $('#fbNote').value='';
+  if(!FB.ll){ const c=map.getCenter(); FB.ll=[+c.lng.toFixed(5),+c.lat.toFixed(5)]; }
+  fbRender(); $('#fb').classList.remove('hidden');
+}
+function fbRender(){
+  const T=$('#fbType'); T.innerHTML=''; for(const [k,l] of Object.entries(FBT)){ const b=el('button','chip'+(FB.t===k?' on':''),l); b.onclick=()=>{ FB.t=k; fbRender(); }; T.appendChild(b); }
+  $('#fbSpot').textContent=`${FB.road?FB.road+' · ':''}${FB.ll[1].toFixed(5)}, ${FB.ll[0].toFixed(5)}`;
+  const P=$('#fbPics'); P.innerHTML='';
+  FB.photos.forEach((f,i)=>{ const d=el('div','pic'); const im=document.createElement('img'); im.src=URL.createObjectURL(f); const x=el('button','',`×`); x.setAttribute('aria-label','Remove photo'); x.onclick=()=>{ FB.photos.splice(i,1); fbRender(); }; d.append(im,x); P.appendChild(d); });
+  $('#fbAdd').hidden=FB.photos.length>=4; $('#fbSend').disabled=!FB.t;
+}
+async function shrinkPhoto(file){   // ~1600 px JPEG so a few photos fit in a text message
+  try{ const bm=await createImageBitmap(file,{imageOrientation:'from-image'}); const s=Math.min(1,1600/Math.max(bm.width,bm.height));
+    const c=document.createElement('canvas'); c.width=Math.round(bm.width*s); c.height=Math.round(bm.height*s); c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+    const b=await new Promise(r=>c.toBlob(r,'image/jpeg',0.8)); return new File([b],(file.name||'photo').replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}); }
+  catch(e){ return file; }
+}
+$('#fbAdd').onclick=()=>$('#fbFile').click();
+$('#fbFile').onchange=async e=>{ for(const f of [...e.target.files].slice(0,4-FB.photos.length)) FB.photos.push(await shrinkPhoto(f)); e.target.value=''; fbRender(); };
+$('#fbX').onclick=()=>$('#fb').classList.add('hidden');
+$('#fbMove').onclick=()=>{ $('#fb').classList.add('hidden'); document.body.classList.add('picking'); map.jumpTo({center:FB.ll}); };
+$('#pickOk').onclick=()=>{ const c=map.getCenter(); FB.ll=[+c.lng.toFixed(5),+c.lat.toFixed(5)]; const r=roadAt(c,30); FB.road=r?shortName({n:r.n}):''; document.body.classList.remove('picking'); fbRender(); $('#fb').classList.remove('hidden'); };
+$('#pickX').onclick=()=>{ document.body.classList.remove('picking'); $('#fb').classList.remove('hidden'); };
+const b64u=s=>btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+const unb64u=s=>decodeURIComponent(escape(atob(s.replace(/-/g,'+').replace(/_/g,'/'))));
+$('#fbSend').onclick=async()=>{
+  const note=$('#fbNote').value.trim(), z=Math.max(14,Math.round(map.getZoom()));
+  const sug={t:FB.t,ll:FB.ll,r:FB.road,n:note,at:new Date().toISOString(),p:FB.photos.length};
+  const link=`${MAIN_URL}#sug=${b64u(JSON.stringify(sug))}`, view=`${MAIN_URL}#map=${z}/${FB.ll[1]}/${FB.ll[0]}`;
+  const text=`SxS Routes – ${FBT[FB.t]}\n${FB.road?FB.road+'\n':''}${note?note+'\n':''}${FB.photos.length?FB.photos.length+' photo'+(FB.photos.length>1?'s':'')+' attached\n':''}\nOpen in the app: ${link}`;
+  const data={title:'SxS Routes report',text}; if(FB.photos.length) data.files=FB.photos;
+  try{
+    if(navigator.share && (!data.files || (navigator.canShare && navigator.canShare(data)))){ await navigator.share(data); $('#fb').classList.add('hidden'); toast('Thanks!'); return; }
+    if(navigator.share){ await navigator.share({title:data.title,text}); $('#fb').classList.add('hidden'); toast('Sent without photos – attach them to the message yourself',4000); return; }
+  }catch(e){ if(e.name==='AbortError') return; }
+  try{ await navigator.clipboard.writeText(text); toast('Report copied – paste it into a text or email'+(FB.photos.length?' and attach the photos':''),4000); }catch(e){ prompt('Copy this report:',text); }
+  $('#fb').classList.add('hidden');
+};
+$('#repBtn').onclick=()=>{ $('#menu').classList.add('hidden'); fbOpen(null,''); };
+$('#cRep').onclick=()=>fbOpen(CARDLL?{lng:CARDLL[0],lat:CARDLL[1]}:null, $('#cKind').textContent==='Map edit'?'':shortName({n:$('#cName').textContent}));
+
+/* ---------- rider suggestions arriving at the editor's phone (#sug= links) ---------- */
+let SUGS=store.get('sugs',[]);
+const sugKey=s=>s.at+'|'+s.ll.join(',');
+function sugDraw(){ const s=map.getSource('sugs'); if(s) s.setData({type:'FeatureCollection',features:SUGS.filter(x=>!x.done).map(x=>({type:'Feature',properties:{k:sugKey(x)},geometry:{type:'Point',coordinates:x.ll}}))}); const n=SUGS.filter(x=>!x.done).length; if($('#sgCount')) $('#sgCount').textContent=n?`${n} open`:'none open'; }
+function sugDone(k){ const s=SUGS.find(x=>sugKey(x)===k); if(s){ s.done=1; store.set('sugs',SUGS); sugDraw(); } }
+// a suggestion link opened somewhere that isn't the editor's app (on iPhone, links open in Safari, which
+// doesn't share storage with the home-screen app): show it read-only and offer to copy it over
+onReady(()=>{ if(DEV||!INSUG) return; setTimeout(()=>{ showSug(INSUG,true); },600); });
+async function sugPaste(){
+  let t=''; try{ t=await navigator.clipboard.readText(); }catch(e){ t=prompt('Paste the suggestion link:')||''; }
+  const m=t.match(/#sug=([\w-]+)/); if(!m){ toast('No suggestion link on the clipboard – copy the link from the message first',3500); return; }
+  let s; try{ s=JSON.parse(unb64u(m[1])); }catch(e){ toast('That link looks damaged'); return; }
+  if(!SUGS.some(x=>sugKey(x)===sugKey(s))){ SUGS.push(s); store.set('sugs',SUGS); sugDraw(); }
+  $('#menu').classList.add('hidden'); showSug(s);
+}
+onReady(()=>{ if(!DEV) return;
+  map.addSource('sugs',{type:'geojson',data:{type:'FeatureCollection',features:[]}});
+  map.addLayer({id:'sugs',type:'circle',source:'sugs',paint:{'circle-radius':9,'circle-color':'#7c3aed','circle-stroke-color':'#fff','circle-stroke-width':3}});
+  sugDraw(); if(INSUG) setTimeout(()=>showSug(INSUG),600); });
+function showSug(s,ro){
+  closeCard(); map.jumpTo({center:s.ll,zoom:Math.max(map.getZoom(),14.5)});
+  $('#cKind').textContent='Rider suggestion'; $('#cKind').style.setProperty('--k','#7c3aed');
+  $('#cName').textContent=FBT[s.t]||'Suggestion';
+  const t=$('#cToday'); t.className='today'; t.textContent=(s.r?s.r+' · ':'')+new Date(s.at).toLocaleDateString()+(s.p?` · ${s.p} photo${s.p>1?'s':''} in their message`:'');
+  $('#cDesc').textContent=s.n?`“${s.n}”`:'No note.';
+  const box=$('#cSheets'); box.innerHTML=''; const r=el('div','row'), k=sugKey(s);
+  const cj=el('button','btn','Connect here'), cc=el('button','btn','Disconnect here'), dn=el('button','btn ghost',s.done?'Reopen':'Done');
+  cj.onclick=()=>{ edStart('join'); const rr=roadAt({lng:s.ll[0],lat:s.ll[1]},40); ED.a={pt:rr?rr.pt:s.ll,n:rr?rr.n:''}; ED.sug=k; edMarkers(); edRender(); toast('Tap the road to connect it to',2500); };
+  cc.onclick=()=>{ edStart('cut'); const rr=roadAt({lng:s.ll[0],lat:s.ll[1]},40); ED.pend={t:'cut',g:[rr?rr.pt:s.ll],n:rr?rr.n:'',why:'',note:'',sug:k,src:'rider'}; $('#edNote').value=s.n||''; edMarkers(); edRender(); };
+  dn.onclick=()=>{ const x=SUGS.find(q=>sugKey(q)===k); if(x){ x.done=x.done?0:1; store.set('sugs',SUGS); sugDraw(); } closeCard(); };
+  if(ro){ const cp=el('button','btn','Copy for my app'); cp.onclick=async()=>{ const link=MAIN_URL+'#sug='+b64u(JSON.stringify(s)); try{ await navigator.clipboard.writeText(link); toast('Copied – open SxS Routes from your home screen, then ☰ › Paste suggestion',5000); }catch(e){ prompt('Copy this link:',link); } }; r.append(cp); }
+  else r.append(cj,cc,dn);
+  box.appendChild(r);
+  $('#cSrc').textContent='From the Report / suggest form';
+  $('#card').classList.remove('hidden');
+}
+$('#sgPaste').onclick=sugPaste;
+$('#sgOpen').onclick=()=>{ const open=SUGS.filter(x=>!x.done); if(!open.length){ toast('No open rider suggestions'); return; } $('#menu').classList.add('hidden'); showSug(open[open.length-1]); };
+
+// editor shortcuts on road cards
+let CARDLL=null;
+const _showCard=showCard;
+showCard=async function(f,ll){ CARDLL=ll?[ll.lng,ll.lat]:null; await _showCard(f,ll);
+  if(!DEV||!ll||$('#card').classList.contains('hidden')) return;
+  const r=el('div','row'), cj=el('button','btn ghost','Connect from here'), cc=el('button','btn ghost','Disconnect here');
+  cj.onclick=()=>{ edStart('join'); const rr=roadAt(ll); ED.a={pt:rr?rr.pt:[ll.lng,ll.lat],n:rr?rr.n:''}; edMarkers(); edRender(); };
+  cc.onclick=()=>{ edStart('cut'); const rr=roadAt(ll); if(rr){ ED.pend={t:'cut',g:[rr.pt],n:rr.n,why:'',note:''}; $('#edNote').value=''; edMarkers(); edRender(); } };
+  r.append(cj,cc); $('#cSheets').appendChild(r); };
+
 /* ---------- first-open disclaimer and problem reports ---------- */
 function showAck(){ $('#ack').classList.remove('hidden'); }
 $('#ackOk').onclick=()=>{ store.set('ack',1); $('#ack').classList.add('hidden'); };
@@ -1564,8 +1772,6 @@ async function report(what){
   try{ if(navigator.share){ await navigator.share({title:'SxS Routes problem',text}); return; } }catch(e){ if(e.name==='AbortError') return; }
   try{ await navigator.clipboard.writeText(text); toast('Report copied – paste it into a text or email',3500); }catch(e){ prompt('Copy this report:',text); }
 }
-$('#repBtn').onclick=()=>{ $('#menu').classList.add('hidden'); report(''); };
-$('#cRep').onclick=()=>report(($('#cKind').textContent+': '+$('#cName').textContent).trim());
 window.__plan=PLAN; window.__groute={graphFor,gsnap,groute};
 
 }

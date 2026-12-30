@@ -154,3 +154,14 @@ closed today are avoided when there's another way. Save adds the route to Import
 file (imports into onX). Data: `data/graph/g/<network>.json` (networks ≥ 3 mi; smaller ones share
 `s<rank/1000>.json`), built by `zones/graph.py` from `zones2.py`'s `feats.pkl`, `comps.json` and `conn.pkl`.
 Saving a network or a view offline also saves its graph.
+
+## Map edits (editor only)
+☰ › Edit roads. **Connect** = tap two roads, a hand-drawn connection (green dashes). **Disconnect** = tap a road:
+*Blocked here* (gate, washout – the road is split there) or *Roads don't meet here* (nearby roads not joined at
+that spot). Edits show on the editor's phone immediately; **Send edits** → upload to Claude →
+`python3 zones/ingest_edits.py <file>` merges into `data/map_edits.json`, then the normal rebuild applies them
+(zones2.py: cut/sep/join; graph.py honours them). Everyone sees published edits as map markers with notes.
+## Reports and rider suggestions
+Everyone: ☰ › Report / suggest a change, or the link at the bottom of any card. Pick a type, set the spot, add a
+note and up to 4 photos (shrunk to ~1600 px); it opens the share sheet. The message carries a `#sug=` link; on
+the editor's phone it becomes a Rider suggestion (purple dot) with Connect here / Disconnect here / Done.

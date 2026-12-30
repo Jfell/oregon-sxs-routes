@@ -66,6 +66,37 @@
   <div id="plWarn" class="small"></div>
 </div>
 
+<div id="edit" role="region" aria-label="Edit roads">
+  <div class="plh"><b>Edit roads</b><small id="edMeta"></small><button id="edX" class="chip" aria-label="Close edit mode">×</button></div>
+  <div class="fb">
+    <span class="seg"><button id="edJoin" class="chip">Connect</button><button id="edCut" class="chip">Disconnect</button></span>
+    <button id="edUndo" class="chip">Undo</button>
+    <button id="edSend" class="chip">Send edits</button>
+  </div>
+  <div id="edForm" hidden>
+    <div id="edWhy"></div>
+    <input id="edNote" type="text" placeholder="Note (optional)" autocomplete="off">
+    <div class="fb"><button id="edOk" class="chip on">Save edit</button><button id="edCancel" class="chip">Cancel</button></div>
+  </div>
+</div>
+
+<div id="pick"><div class="cross"></div><div class="pickbar"><span>Move the map so the cross is on the spot</span><button class="btn" id="pickOk">Set spot</button><button class="btn ghost" id="pickX">Cancel</button></div></div>
+
+<div id="fb" class="hidden" role="dialog" aria-modal="true" aria-labelledby="fbT">
+  <div class="ackbox">
+    <button class="x" id="fbX" aria-label="Close">×</button>
+    <h2 id="fbT">Report or suggest a change</h2>
+    <p class="small">What's going on?</p>
+    <div id="fbType" class="fbtype"></div>
+    <p class="small">Where: <b id="fbSpot"></b> <button class="linkbtn" id="fbMove">Change spot</button></p>
+    <textarea id="fbNote" rows="3" placeholder="Details – e.g. green gate locked, road continues past the sign, ridden it in May…"></textarea>
+    <div id="fbPics" class="pics"></div>
+    <input id="fbFile" type="file" accept="image/*" multiple hidden>
+    <div class="row"><button class="btn ghost" id="fbAdd">Add photos</button><button class="btn" id="fbSend">Send</button></div>
+    <p class="small">Opens your share sheet – pick Messages or Mail to send it to whoever shared the app with you.</p>
+  </div>
+</div>
+
 <div id="fabs">
   <button id="btnPlan" class="fab" title="Plan a route"><svg viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.4"/><circle cx="18" cy="6" r="2.4"/><path d="M8 17.5c6 0 2-6 6-8.5 1.3-.8 2-1.5 2.4-2" fill="none" stroke-width="2" stroke-dasharray="2.5 2"/></svg></button>
   <button id="btnTrack" class="fab" title="Record track (screen must stay on)"><span class="rec"></span></button>
@@ -117,7 +148,7 @@
   <p id="cDesc"></p>
   <div id="cSheets" class="actions"></div>
   <div class="src" id="cSrc"></div>
-  <button class="linkbtn" id="cRep">Something wrong here? Report it</button>
+  <button class="linkbtn" id="cRep">Something wrong here? Report it or suggest a change</button>
 </section>
 
 <div id="ack" class="hidden" role="dialog" aria-modal="true" aria-labelledby="ackT">
@@ -159,8 +190,12 @@
   <h3>Offline storage</h3>
   <p class="small" id="stInfo">Map tiles you've viewed or saved are kept on this phone.</p>
   <div class="row"><button class="btn ghost" id="stShow">Show</button><button class="btn ghost" id="stClear">Clear map tiles</button></div>
-  <div class="row"><button class="btn ghost" id="aboutBtn">About &amp; disclaimer</button><button class="btn ghost" id="repBtn">Report a problem</button></div>
+  <div class="row"><button class="btn ghost" id="aboutBtn">About &amp; disclaimer</button><button class="btn ghost" id="repBtn">Report / suggest a change</button></div>
   <div class="devonly">
+  <h3>Edit roads</h3>
+  <p class="small">Connect roads the data shows as separate, or mark where a road doesn't go through. Edits show on this phone right away; send them to update the riding networks and route planner for everyone. <b id="edCount"></b></p>
+  <div class="row"><button class="btn" id="edOpen">Edit roads</button><button class="btn ghost" id="sgOpen">Rider suggestions <small id="sgCount"></small></button><button class="btn ghost" id="sgPaste">Paste suggestion</button></div>
+  <p class="small">A rider's report comes as a text or email with a link. Tapping the link opens Safari – there, tap Copy for my app, then Paste suggestion here. Their photos stay in the message.</p>
   <h3>Near-miss review</h3>
   <p class="small">Places where two riding networks almost meet. Mark each one as connecting or not – the ones you approve join the networks on this phone, and sending them back lets the map learn from them. <b id="rvCount"></b></p>
   <label class="small">Order <select id="rvOrder"><option value="picks">Claude's picks first (imagery-checked)</option><option value="dist">Shortest gap first</option></select></label>
